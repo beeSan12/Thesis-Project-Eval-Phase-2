@@ -1,0 +1,51 @@
+---
+- name: Configure web server
+  hosts: web
+  become: true
+
+  vars:
+    nginx_package_name: nginx
+    nginx_service_name: nginx
+    web_root: /var/www/html
+    index_file_path: /var/www/html/index.html
+    index_html_content: |
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>OpenStack Web Server</title>
+      </head>
+      <body>
+        <h1>Deployment successful</h1>
+        <p>This page was deployed with Terraform and Ansible.</p>
+      </body>
+      </html>
+
+  tasks:
+    - name: Install nginx
+      ansible.builtin.package:
+        name: "{{ nginx_package_name }}"
+        state: present
+
+    - name: Ensure web root exists
+      ansible.builtin.file:
+        path: "{{ web_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Deploy static index.html
+      ansible.builtin.copy:
+        content: "{{ index_html_content }}"
+        dest: "{{ index_file_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Ensure nginx is enabled and running
+      ansible.builtin.service:
+        name: "{{ nginx_service_name }}"
+        enabled: true
+        state: started
