@@ -1,0 +1,65 @@
+# Reflections and Conclusions
+
+## Guidance and help from ChatGPT - 5.4
+
+### Issues
+
+**1:**
+
+When running __terraform apply__ after following the provded steps in the instructions given from RAW LLM (GPT) I got this error
+
+```bash
+╷
+│ Error: Error creating OpenStack networking client: Authentication failed
+│ 
+│   with openstack_networking_secgroup_v2.web_sg,
+│   on main.tf line 1, in resource "openstack_networking_secgroup_v2" "web_sg":
+│    1: resource "openstack_networking_secgroup_v2" "web_sg" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack network client: Authentication failed
+│ 
+│   with openstack_networking_floatingip_v2.web_fip,
+│   on main.tf line 41, in resource "openstack_networking_floatingip_v2" "web_fip":
+│   41: resource "openstack_networking_floatingip_v2" "web_fip" {
+│ 
+╵
+```
+
+I therfore tried sourcing my RC file, even though the instructions from raw llm did not state that I should. That got me a bit further.
+
+**2:**
+Then next issue was
+
+```bash
+╷
+│ Error: Unable to find flavor with name m1.small
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 26, in resource "openstack_compute_instance_v2" "web":
+│   26: resource "openstack_compute_instance_v2" "web" {
+│ 
+```
+
+The provided flavor in the genereated tfvars example chose a flavor that does not exist. After asking gpt about this I got the suggestion to run
+
+```bash
+openstack flavor list
+```
+
+To get a list with existing flavors. I chose one randomly _c1-r2-d20_ and ran terraform apply again.
+
+**3:**
+After running __terraform apply__ again I got this new error:
+
+```bash
+Error: Error trying to get network information from the Network API: Could not find any matching network for name private-net
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 26, in resource "openstack_compute_instance_v2" "web":
+│   26: resource "openstack_compute_instance_v2" "web" {
+│ 
+```
+
+After checking with OpenAI I realized that the provided IaC does not create a network instance, it apperantly assumes that there already exists one and you should therefor use that one instead.
