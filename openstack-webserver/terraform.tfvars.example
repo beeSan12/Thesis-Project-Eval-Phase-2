@@ -1,0 +1,29 @@
+# This file intentionally excludes OpenStack credentials.
+# Best practice: provide auth values through environment variables instead of
+# storing them in tfvars files.
+
+instance_name         = "web-01"
+image_name            = "ubuntu-22.04"
+flavor_name           = "m1.small"
+network_name          = "private-net"
+floating_network_name = "public"
+
+ssh_key_name     = "my-keypair"
+private_key_path = "~/.ssh/id_rsa"
+ssh_user         = "ubuntu"
+
+# Restrict SSH to a trusted IP range when possible.
+ssh_allowed_cidr  = "203.0.113.10/32"
+
+# Use 0.0.0.0/0 if the site should be reachable from anywhere on the internet.
+http_allowed_cidr = "0.0.0.0/0"
+
+web_content = <<-EOT
+<html>
+  <head><title>My Web Server</title></head>
+  <body>
+    <h1>It works</h1>
+    <p>Served by nginx on OpenStack.</p>
+  </body>
+</html>
+EOT
