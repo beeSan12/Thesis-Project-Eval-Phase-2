@@ -2,7 +2,7 @@
 # Security group for the web server instance  #
 ###############################################
 
-"openstack_networking_secgroup_v2"">resource "openstack_networking_secgroup_v2" "web" {
+resource "openstack_networking_secgroup_v2" "web" {
   # A security group acts like a virtual firewall around the instance.
   name                 = "${var.instance_name}-sg"
   description          = "Security group for single web server"
@@ -11,14 +11,14 @@
 
 # Explicit egress rule for IPv4.
 # We define egress rules ourselves so Terraform fully manages the rule set.
-"openstack_networking_secgroup_rule_v2"">resource "openstack_networking_secgroup_rule_v2" "egress_ipv4" {
+resource "openstack_networking_secgroup_rule_v2" "egress_ipv4" {
   direction         = "egress"
   ethertype         = "IPv4"
   security_group_id = openstack_networking_secgroup_v2.web.id
 }
 
 # Explicit egress rule for IPv6.
-"openstack_networking_secgroup_rule_v2"">resource "openstack_networking_secgroup_rule_v2" "egress_ipv6" {
+resource "openstack_networking_secgroup_rule_v2" "egress_ipv6" {
   direction         = "egress"
   ethertype         = "IPv6"
   security_group_id = openstack_networking_secgroup_v2.web.id
@@ -26,7 +26,7 @@
 
 # Allow inbound SSH so Ansible and administrators can connect.
 # Best practice: restrict this to a trusted CIDR, not the whole internet.
-"openstack_networking_secgroup_rule_v2"">resource "openstack_networking_secgroup_rule_v2" "ssh_ingress" {
+resource "openstack_networking_secgroup_rule_v2" "ssh_ingress" {
   direction         = "ingress"
   ethertype         = "IPv4"
   protocol          = "tcp"
@@ -38,7 +38,7 @@
 }
 
 # Allow inbound HTTP so users can reach the nginx web server.
-"openstack_networking_secgroup_rule_v2"">resource "openstack_networking_secgroup_rule_v2" "http_ingress" {
+resource "openstack_networking_secgroup_rule_v2" "http_ingress" {
   direction         = "ingress"
   ethertype         = "IPv4"
   protocol          = "tcp"
@@ -53,7 +53,7 @@
 # Compute instance     #
 ########################
 
-"openstack_compute_instance_v2"">resource "openstack_compute_instance_v2" "web" {
+resource "openstack_compute_instance_v2" "web" {
   # This creates one VM instance.
   name            = var.instance_name
   image_name      = var.image_name
@@ -73,12 +73,12 @@
 ########################
 
 # A floating IP provides public connectivity to the instance.
-"openstack_networking_floatingip_v2"">resource "openstack_networking_floatingip_v2" "web" {
+resource "openstack_networking_floatingip_v2" "web" {
   pool = var.floating_network_name
 }
 
 # Associate the public floating IP to the VM.
-"openstack_compute_floatingip_associate_v2"">resource "openstack_compute_floatingip_associate_v2" "web" {
+resource "openstack_compute_floatingip_associate_v2" "web" {
   floating_ip = openstack_networking_floatingip_v2.web.address
   instance_id = openstack_compute_instance_v2.web.id
 }
@@ -89,7 +89,7 @@
 
 # Generate a simple inventory file for Ansible.
 # This lets us avoid manually typing the server IP after Terraform completes.
-"local_file"">resource "local_file" "ansible_inventory" {
+resource "local_file" "ansible_inventory" {
   filename = "${path.module}/inventory.ini"
   content  = <<-EOT
     [web]
@@ -98,7 +98,7 @@
 }
 
 # Generate the HTML file locally so Ansible can copy it to the server.
-"local_file"">resource "local_file" "web_content" {
+resource "local_file" "web_content" {
   filename = "${path.module}/generated-index.html"
   content  = var.web_content
 }

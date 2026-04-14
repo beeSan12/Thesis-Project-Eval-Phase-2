@@ -13,7 +13,7 @@
 # We still support Terraform variables here so the configuration remains flexible,
 # but for real usage prefer environment variables or a secrets manager.
 
- "openstack" ">provider "openstack" {
+provider "openstack" {
   auth_url    = var.auth_url
   tenant_name = var.tenant_name
   user_name   = var.user_name
