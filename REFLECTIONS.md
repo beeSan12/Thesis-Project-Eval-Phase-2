@@ -2,6 +2,35 @@
 
 ## Issues
 
+**1:**
+
+When running __terraform validate__ after setting up all the generated IaC i got this result:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea openstack-webserver % terraform validate
+╷
+│ Warning: Deprecated Resource
+│ 
+│   with openstack_compute_floatingip_associate_v2.web,
+│   on main.tf line 81, in resource "openstack_compute_floatingip_associate_v2" "web":
+│   81: resource "openstack_compute_floatingip_associate_v2" "web" {
+│ 
+│ use openstack_networking_floatingip_associate_v2 resource instead
+╵
+╷
+│ Warning: Argument is deprecated
+│ 
+│   with provider["registry.terraform.io/terraform-provider-openstack/openstack"],
+│   on provider.tf line 16, in provider "openstack":
+│   16: provider "openstack" {
+│ 
+│ Users not using loadbalancer resources can ignore this message. Support for neutron-lbaas will be removed on next major release. Octavia will be the only supported method for loadbalancer
+│ resources. Users using octavia will have to remove 'use_octavia' option from the provider configuration block. Users using neutron-lbaas will have to migrate/upgrade to octavia.
+╵
+Success! The configuration is valid, but there were some validation warnings as shown above.
+```
+
+**2:**
 When trying to run __terraform init__ I got these errors:
 
 ```bash
@@ -52,4 +81,4 @@ This was becaus in the generated IaC files the instructions looked like this e.g
 }
 ```
 
-This was only in the MD preview, which I used for creating all the files. In the normal MD there is no extra variable or extra citations.
+This was only in the MD preview, which I used for creating all the files. In the normal MD there is no extra variable or extra citations. So I updated them all.

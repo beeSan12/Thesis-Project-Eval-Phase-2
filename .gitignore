@@ -1,2 +1,7 @@
 openstack-webserver/*.tfvars
 .env
+
+*/*.tfvars
+*.tfvars
+**/*.tfvars
+project/
