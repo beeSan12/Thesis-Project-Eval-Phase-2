@@ -187,3 +187,51 @@ I ran into this problem even though I added the network and subnet resources in 
 ╵
 ```
 
+To truly connect my instance to the network and the instance the network snippet in the instance resource needs to correctly point to the network id according to gpt. I therefor update this row to:
+
+```bash
+uuid        = openstack_networking_network_v2.network.id
+```
+
+Then I tried again, first with destroy, then fmt, validate, init, plan and lastly apply
+
+**8:**
+
+```bash
+╷
+│ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/578da01d-fd22-4711-a19f-ffa8613132c6/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.170.48 to fixed IP 192.168.10.20 for instance 578da01d-fd22-4711-a19f-ffa8613132c6. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet e84995e9-1b74-4ea8-b2b8-814ff5674487.  Therefore, cannot associate Port 91f81f10-cfe5-4ff4-b0dd-c739f3d24464 with a Floating IP.\nNeutron server returns request_ids: ['req-01bf0840-52f5-4f9f-9d3c-4e75f902557c']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.web,
+│   on main.tf line 92, in resource "openstack_compute_floatingip_associate_v2" "web":
+│   92: resource "openstack_compute_floatingip_associate_v2" "web" {
+│ 
+╵
+```
+
+This error stems from not having a router, which is needed to connect the private subnet to the external net. I added this to the resources. Both a router and an interface to connect the router to the subnet.
+
+```bash
+resource "openstack_networking_router_v2" "router" {
+  name                = var.router_name
+  external_network_id = data.openstack_networking_network_v2.external.id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.subnet.id
+}
+```
+
+I also added the __external_network_id__ from the public network on OpenStack and a variable for the router name to the variables. Then I ran the commands again
+
+```bash
+Apply complete! Resources: 14 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ansible_inventory_file = "./inventory.ini"
+floating_ip = "194.47.171.62"
+generated_web_content_file = "./generated-index.html"
+instance_id = "bb50b2a7-f7ed-405f-b131-a9cbd2ae26bd"
+instance_name = "web_rag_eval"
+```

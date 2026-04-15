@@ -71,8 +71,18 @@ variable "subnet_name" {
   type        = string
 }
 
+variable "router_name" {
+  description = "OpenStack router name to connect the subnet to the external network."
+  type        = string
+}
+
 variable "floating_network_name" {
   description = "External network name used to allocate the floating IP."
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "External network ID used to allocate the floating IP (alternative to name)."
   type        = string
 }
 

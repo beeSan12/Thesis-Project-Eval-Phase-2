@@ -58,10 +58,21 @@ resource "openstack_networking_network_v2" "network" {
 }
 
 resource "openstack_networking_subnet_v2" "subnet" {
-  name       = "var.subnet_name"
+  name       = var.subnet_name
   network_id = openstack_networking_network_v2.network.id
   cidr       = "192.168.10.0/24"
   ip_version = 4
+}
+
+resource "openstack_networking_router_v2" "router" {
+  name                = var.router_name
+  admin_state_up      = true
+  external_network_id = var.external_network_id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.subnet.id
 }
 
 resource "openstack_compute_instance_v2" "web" {
@@ -74,7 +85,7 @@ resource "openstack_compute_instance_v2" "web" {
 
   # Attach the instance to the chosen network.
   network {
-    name        = var.network_name
+    uuid        = openstack_networking_network_v2.network.id
     fixed_ip_v4 = var.instance_fixed_ip_v4
   }
 }
