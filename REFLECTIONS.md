@@ -147,3 +147,42 @@ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.
 ╵
 ```
 
+When asking ChatGPT I got the suggestion to change this:
+
+```bash
+resource "openstack_compute_instance_v2" "web" {
+  name        = var.instance_name
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.ssh_key_name
+
+  security_groups = [
+    openstack_networking_secgroup_v2.web_sg.name
+  ]
+
+  network {
+    name = var.network_name
+  }
+}
+```
+
+to this instead because the virtual machine might be connecting to another network with the same name, or maybe it's just not clear enaugh.
+
+```bash
+resource "openstack_compute_instance_v2" "web" {
+  name        = var.instance_name
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.ssh_key_name
+
+  security_groups = [
+    openstack_networking_secgroup_v2.web_sg.name
+  ]
+
+  network {
+    name = openstack_networking_network_v2.network.id
+  }
+}
+```
+
+I did as it suggested and ran the commands again. After trying I got the same error again. Now ChatGPT suggested that i use UUID insted of name in the same code as before. So i tried this and ran the commands again.
