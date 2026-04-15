@@ -84,3 +84,49 @@ The next error I got was:
 │   on main.tf line 31, in resource "openstack_compute_instance_v2" "web":
 │   31: resource "openstack_compute_instance_v2" "web" {
 ```
+
+**5:**
+
+Next issue i ran into:
+
+```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 0cce4106-4bc5-47e8-90e4-dc4a563d653d requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 31, in resource "openstack_compute_instance_v2" "web":
+│   31: resource "openstack_compute_instance_v2" "web" {
+│ 
+```
+
+I therefor created a subnet:
+
+```bash
+resource "openstack_networking_subnet_v2" "subnet" {
+  name = var.subnet_name
+  network_id = openstack_networking_network_v2.network.id
+  ip_version = 4
+}
+```
+
+I added the name in the variables and ran the commands again
+
+**6:**
+
+```bash
+╷
+│ Error: Error creating openstack_networking_subnet_v2: Bad request with: [POST https://cumulus.lnu.se:9696/v2.0/subnets], error message: {"NeutronError": {"type": "BadRequest", "message": "Bad subnets request: a subnetpool must be specified in the absence of a cidr.", "detail": ""}}
+│ 
+│   with openstack_networking_subnet_v2.subnet,
+│   on main.tf line 6, in resource "openstack_networking_subnet_v2" "subnet":
+│    6: resource "openstack_networking_subnet_v2" "subnet" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 00fab441-35af-40ad-8b6a-fd416a53ed9d requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 37, in resource "openstack_compute_instance_v2" "web":
+│   37: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+```

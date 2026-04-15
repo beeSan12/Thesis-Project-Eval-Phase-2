@@ -53,6 +53,11 @@ variable "network_name" {
   type        = string
 }
 
+variable "subnet_name" {
+  description = "OpenStack subnet name"
+  type        = string
+}
+
 variable "external_network_name" {
   description = "OpenStack external network name or floating IP pool"
   type        = string

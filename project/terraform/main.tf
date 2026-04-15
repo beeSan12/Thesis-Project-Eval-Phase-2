@@ -3,6 +3,12 @@ resource "openstack_networking_network_v2" "network" {
   admin_state_up = true
 }
 
+resource "openstack_networking_subnet_v2" "subnet" {
+  name = var.subnet_name
+  network_id = openstack_networking_network_v2.network.id
+  ip_version = 4
+}
+
 resource "openstack_networking_secgroup_v2" "web_sg" {
   name        = var.security_group_name
   description = "Security group for SSH and HTTP access"
