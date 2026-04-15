@@ -82,3 +82,17 @@ This was becaus in the generated IaC files the instructions looked like this e.g
 ```
 
 This was only in the MD preview, which I used for creating all the files. In the normal MD there is no extra variable or extra citations. So I updated them all.
+
+**3:**
+
+After running __terraform init__ and then __terraform plan__ I got this error:
+
+```bash
+╷
+│ Error: One of 'auth_url' or 'cloud' must be specified
+│ 
+│   with provider["registry.terraform.io/terraform-provider-openstack/openstack"],
+│   on provider.tf line 16, in provider "openstack":
+│   16: provider "openstack" {
+│ 
+```
