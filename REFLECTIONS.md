@@ -130,3 +130,20 @@ I added the name in the variables and ran the commands again
 │ 
 ╵
 ```
+
+I asked ChatGPT what a subnet pool and cidr is. It explained that CIDR is the way to write an IP adress with it's size. The usual way is to use _cidr       = "192.168.1.0/24"_ so I added it to my subnet to see if it helps. And i ran the commands again.
+
+**7:**
+
+Next issue:
+
+```bash
+Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 629620b1-d704-43f3-aed2-ed6512402f03 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 38, in resource "openstack_compute_instance_v2" "web":
+│   38: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+```
+

@@ -58,6 +58,12 @@ variable "subnet_name" {
   type        = string
 }
 
+variable "subnetwork_cidr" {
+  type    = string
+  default = "192.168.1.0/24"
+}
+
+
 variable "external_network_name" {
   description = "OpenStack external network name or floating IP pool"
   type        = string

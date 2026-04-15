@@ -6,6 +6,7 @@ resource "openstack_networking_network_v2" "network" {
 resource "openstack_networking_subnet_v2" "subnet" {
   name = var.subnet_name
   network_id = openstack_networking_network_v2.network.id
+  cidr = var.subnetwork_cidr
   ip_version = 4
 }
 
