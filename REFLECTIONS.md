@@ -235,3 +235,27 @@ generated_web_content_file = "./generated-index.html"
 instance_id = "bb50b2a7-f7ed-405f-b131-a9cbd2ae26bd"
 instance_name = "web_rag_eval"
 ```
+
+The output showed that the IaC was created successfully! Next step was to run:
+
+```bash
+ansible-playbook -i inventory.ini playbook.yml
+```
+
+**9:**
+
+When running ansible playbook the output looked like this:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea openstack-webserver % ansible-playbook -i inventory.ini playbook.yml
+
+
+PLAY [Configure OpenStack web server] *********************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.62 port 22: Operation timed out
+fatal: [194.47.171.62]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.62 port 22: Operation timed out", "unreachable": true}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+194.47.171.62              : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+```
