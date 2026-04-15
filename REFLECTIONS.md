@@ -113,3 +113,77 @@ generated_web_content_file = "./generated-index.html"
 instance_id = "690a0e28-fae1-44e0-a33e-236c874dde65"
 instance_name = "web-01"
 ```
+
+**4:**
+
+I realized that this was just using the same instances as I created with my previous experiment. So I had to start over and run __terraform destroy__. Then when tryin again with plan and apply I got this error:
+
+**5:**
+
+```bash
+╷
+│ Error: Error trying to get network information from the Network API: Could not find any matching network for name private-net-rag-eval
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 56, in resource "openstack_compute_instance_v2" "web":
+│   56: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: No network found with name: public-rag-eval
+│ 
+│   with openstack_networking_floatingip_v2.web,
+│   on main.tf line 76, in resource "openstack_networking_floatingip_v2" "web":
+│   76: resource "openstack_networking_floatingip_v2" "web" {
+│ 
+╵
+```
+
+There is no network being created in the generated code. So I had to add that to main.
+
+```bash
+resource "openstack_networking_network_v2" "network" {
+  name        = var.network_name
+  admin_state_up = true
+}
+```
+
+I then tried running the commands again.
+
+**6:**
+
+```bash
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network f87c2ea3-2f69-4953-b192-cde71755c3ca requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 61, in resource "openstack_compute_instance_v2" "web":
+│   61: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: No network found with name: public-rag-eval
+│ 
+│   with openstack_networking_floatingip_v2.web,
+│   on main.tf line 81, in resource "openstack_networking_floatingip_v2" "web":
+│   81: resource "openstack_networking_floatingip_v2" "web" {
+│ 
+╵
+```
+
+After checking with gpt I came to the realization that I need to add a subnet to my private net and connect them together with the already existing instance as well. So I did.
+
+**7:**
+
+I ran into this problem even though I added the network and subnet resources in main:
+
+```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 54f7217e-91df-497c-af2e-506d25ad5d06 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 67, in resource "openstack_compute_instance_v2" "web":
+│   67: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+```
+

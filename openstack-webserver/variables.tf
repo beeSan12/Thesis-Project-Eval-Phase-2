@@ -48,7 +48,7 @@ variable "region" {
 variable "instance_name" {
   description = "Name of the VM instance."
   type        = string
-  default     = "web-01"
+  default     = "web-rag-eval"
 }
 
 variable "image_name" {
@@ -63,6 +63,11 @@ variable "flavor_name" {
 
 variable "network_name" {
   description = "OpenStack network name to attach the instance to."
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "OpenStack subnet name for the instance's network interface."
   type        = string
 }
 
