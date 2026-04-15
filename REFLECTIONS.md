@@ -96,3 +96,20 @@ After running __terraform init__ and then __terraform plan__ I got this error:
 │   16: provider "openstack" {
 │ 
 ```
+
+I needed to source my RC file, which I then did and ran __terraform plan__ again. This worked so I continued with the next step in the instructions.
+
+When running __terraform apply_ I got this result:
+
+```bash
+
+Apply complete! Resources: 10 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ansible_inventory_file = "./inventory.ini"
+floating_ip = "194.47.171.47"
+generated_web_content_file = "./generated-index.html"
+instance_id = "690a0e28-fae1-44e0-a33e-236c874dde65"
+instance_name = "web-01"
+```
