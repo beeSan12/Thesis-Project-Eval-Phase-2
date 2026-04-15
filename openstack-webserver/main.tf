@@ -32,7 +32,7 @@ resource "openstack_networking_secgroup_rule_v2" "ssh_ingress" {
   protocol          = "tcp"
   port_range_min    = 22
   port_range_max    = 22
-  remote_ip_prefix  = var.ssh_allowed_cidr
+  remote_ip_prefix  = var.http_allowed_cidr
   security_group_id = openstack_networking_secgroup_v2.web.id
   description       = "Allow SSH from trusted network"
 }

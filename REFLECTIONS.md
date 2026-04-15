@@ -259,3 +259,17 @@ fatal: [194.47.171.62]: UNREACHABLE! => {"changed": false, "msg": "Task failed: 
 PLAY RECAP ************************************************************************************************************************************************************************************************
 194.47.171.62              : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
+
+The ip cannot be reached, because the remote_ip_prefix was set to __ssh_allowed_cidr__ which restricts SHH to only one trusted IP (explained in the instructions). I therefore switched it to __http_allowed_cidr__ which enables the site to be reachable from anywhere. I ran the commands again, first destroying and then building. 
+
+```bash
+Apply complete! Resources: 14 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ansible_inventory_file = "./inventory.ini"
+floating_ip = "194.47.171.193"
+generated_web_content_file = "./generated-index.html"
+instance_id = "afcb610a-1ef2-446c-b195-145d506330d2"
+instance_name = "web_rag_eval"
+```
