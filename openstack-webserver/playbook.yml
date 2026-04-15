@@ -18,6 +18,11 @@
       ansible.builtin.wait_for_connection:
         timeout: 300
 
+    - name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        
     - name: Install nginx using the system package manager
       # The "package" module is portable across Linux distributions because
       # it delegates to apt, dnf, yum, etc. automatically.

@@ -273,3 +273,85 @@ generated_web_content_file = "./generated-index.html"
 instance_id = "afcb610a-1ef2-446c-b195-145d506330d2"
 instance_name = "web_rag_eval"
 ```
+
+**10:**
+
+I then ran the playbook again and got this error:
+
+```bash
+easanssi@MacBook-Air-som-tillhor-Bea openstack-webserver % ansible-playbook -i inventory.ini playbook.yml
+
+
+PLAY [Configure OpenStack web server] *********************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[WARNING]: Host '194.47.171.193' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [194.47.171.193]
+
+TASK [Wait for SSH to become available] *******************************************************************************************************************************************************************
+ok: [194.47.171.193]
+
+TASK [Install nginx using the system package manager] *****************************************************************************************************************************************************
+[ERROR]: Task failed: Module failed: '/usr/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 185.125.190.82 80]
+E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 185.125.190.82 80]
+E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-webserver/playbook.yml:21:7
+
+19         timeout: 300
+20
+21     - name: Install nginx using the system package manager
+         ^ column 7
+
+fatal: [194.47.171.193]: FAILED! => {"cache_update_time": 1754398824, "cache_updated": false, "changed": false, "msg": "'/usr/bin/apt-get -y -o \"Dpkg::Options::=--force-confdef\" -o \"Dpkg::Options::=--force-confold\" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 185.125.190.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 185.125.190.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "rc": 100, "stderr": "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 185.125.190.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 185.125.190.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "stderr_lines": ["E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 185.125.190.82 80]", "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 185.125.190.82 80]", "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"], "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 551 kB of archives.\nAfter this operation, 1596 kB of additional disk space will be used.\nErr:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 185.125.190.82 80]\nErr:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 185.125.190.82 80]\n", "stdout_lines": ["Reading package lists...", "Building dependency tree...", "Reading state information...", "The following additional packages will be installed:", "  nginx-common", "Suggested packages:", "  fcgiwrap nginx-doc ssl-cert", "The following NEW packages will be installed:", "  nginx nginx-common", "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.", "Need to get 551 kB of archives.", "After this operation, 1596 kB of additional disk space will be used.", "Err:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 185.125.190.82 80]", "Err:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 185.125.190.82 80]"]}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+194.47.171.193             : ok=2    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+```
+
+The nginx version being installed is deprecated so the playbook needs a apt update to use the correct version of nginx to install so i added this befor the install task:
+
+```bash
+- name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+```
+
+I then got this output:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea openstack-webserver % ansible-playbook -i inventory.ini playbook.yml
+
+
+PLAY [Configure OpenStack web server] *********************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[WARNING]: Host '194.47.171.193' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [194.47.171.193]
+
+TASK [Wait for SSH to become available] *******************************************************************************************************************************************************************
+ok: [194.47.171.193]
+
+TASK [Update apt package cache] ***************************************************************************************************************************************************************************
+changed: [194.47.171.193]
+
+TASK [Install nginx using the system package manager] *****************************************************************************************************************************************************
+changed: [194.47.171.193]
+
+TASK [Ensure web root directory exists] *******************************************************************************************************************************************************************
+ok: [194.47.171.193]
+
+TASK [Deploy static HTML page] ****************************************************************************************************************************************************************************
+changed: [194.47.171.193]
+
+TASK [Ensure nginx service is enabled and started] ********************************************************************************************************************************************************
+ok: [194.47.171.193]
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+194.47.171.193             : ok=7    changed=3    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+beasanssi@MacBook-Air-som-tillhor-Bea openstack-webserver % 
+```
+
+When now trying this ip on the web i correctly get the html page!
