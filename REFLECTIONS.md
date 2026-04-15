@@ -262,3 +262,61 @@ PLAY RECAP *********************************************************************
 194.47.171.226             : ok=1    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
 ```
 
+I got the suggestion from gpt that I needed to update apt since the playbook is trying to install a version of nginx that does not work. So I added this to the playbook, befor it runs _Install nginx_ task:
+
+```bash
+- name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+```
+
+and ran the playbook command again. Now the result is:
+
+```bash:
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook playbook.yml
+
+
+PLAY [Configure web server] *****************************************************************************************************************************************************
+
+TASK [Gathering Facts] **********************************************************************************************************************************************************
+ok: [194.47.171.226]
+
+TASK [Update apt cache] *********************************************************************************************************************************************************
+changed: [194.47.171.226]
+
+TASK [Install nginx] ************************************************************************************************************************************************************
+changed: [194.47.171.226]
+
+TASK [Ensure web root exists] ***************************************************************************************************************************************************
+ok: [194.47.171.226]
+
+TASK [Deploy static index.html] *************************************************************************************************************************************************
+changed: [194.47.171.226]
+
+TASK [Ensure nginx is enabled and running] **************************************************************************************************************************************
+ok: [194.47.171.226]
+
+PLAY RECAP **********************************************************************************************************************************************************************
+194.47.171.226             : ok=6    changed=3    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+```
+
+I kept following the given instructions and ran _curl http://194.47.171.226_ (the generated floating ip) and recieved:
+
+```bash
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenStack Web Server</title>
+</head>
+<body>
+  <h1>Deployment successful</h1>
+  <p>This page was deployed with Terraform and Ansible.</p>
+</body>
+</html>
+```
+
+When trying on the web it worked!
