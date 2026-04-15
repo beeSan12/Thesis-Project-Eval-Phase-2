@@ -1,2 +1,7 @@
 
 project/terraform/terraform.tfvars
+*/*.tfvars
+*.tfvars
+*/*/*.tfvars
+
+.env

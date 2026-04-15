@@ -63,3 +63,24 @@ Error: Error trying to get network information from the Network API: Could not f
 ```
 
 After checking with OpenAI I realized that the provided IaC does not create a network instance, it apperantly assumes that there already exists one and you should therefor use that one instead.
+
+**4:**
+
+I tried again with my self creating a network like this: 
+
+```bash
+resource "openstack_networking_network_v2" "network" {
+  name        = var.network_name
+  admin_state_up = true
+}
+```
+
+The next error I got was:
+
+```bash
+ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 0cce4106-4bc5-47e8-90e4-dc4a563d653d requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web,
+│   on main.tf line 31, in resource "openstack_compute_instance_v2" "web":
+│   31: resource "openstack_compute_instance_v2" "web" {
+```
