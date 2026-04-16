@@ -92,3 +92,30 @@ The use of the default availability zone name in requests can be very error-pron
 I therefore chose to go with _Education_ instead.
 
 **4:**
+
+After running the commands again I got this error:
+
+```bash
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network eaea8b30-4db5-4ba4-a5cc-101c8a65b46b requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web_server,
+│   on main.tf line 78, in resource "openstack_compute_instance_v2" "web_server":
+│   78: resource "openstack_compute_instance_v2" "web_server" {
+│ 
+```
+
+The generated IaC does not provide a subnet so I added this that I got as a suggestion from gpt:
+
+```bash
+resource "openstack_networking_subnet_v2" "private_subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.private_net.id
+  cidr       = "192.168.10.0/24"
+  ip_version = 4
+}
+```
+
+I then ran the commands again.
+
+**5:**

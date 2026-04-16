@@ -24,6 +24,11 @@ variable "network_name" {
   type        = string
 }
 
+variable "subnet_name" {
+  description = "Name of the OpenStack subnet for the instance"
+  type        = string
+}
+
 variable "floating_ip_pool" {
   description = "Name of the floating IP pool for external access"
   type        = string

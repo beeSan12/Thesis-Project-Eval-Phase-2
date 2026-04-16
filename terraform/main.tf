@@ -75,6 +75,13 @@ resource "openstack_networking_network_v2" "private_net" {
   admin_state_up = true
 }
 
+resource "openstack_networking_subnet_v2" "private_subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.private_net.id
+  cidr       = "192.168.10.0/24"
+  ip_version = 4
+}
+
 resource "openstack_compute_instance_v2" "web_server" {
   name              = var.instance_name
   image_name        = var.image_name
