@@ -134,7 +134,7 @@ And then tried running the commands again.
 ╵
 ```
 
-This appears to be connected to how the network is referred to in the webservers resource. It uses name but should be using ID as the error message shows. So I used this as suggested from GPT:
+This appears to be connected to how the network is referred to in the webservers resource. I tried reading in the OpenStack documentation for terraform and found that I should be using the UUID instead of name. uses name but should be using ID as the error message shows. So I used this as suggested from GPT:
 
 ```bash
 uuid = openstack_networking_network_v2.private_net.id
@@ -181,14 +181,62 @@ webserver1                 : ok=0    changed=0    unreachable=1    failed=0    s
 webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
+I tried trubbleshooting why this was happening. I discussed it with GPT and checked ping:
 
 ```bash
+ping 192.168.10.101
+
+ping 192.168.10.24
 ```
 
+But nothing happended, it just said _Request timeout for icmp_seq 0_. I tried to login to the server running
 
 ```bash
+ssh -i ~/.ssh/keyfile ubuntu@192.168.10.101
 ```
 
+But it errored out. I tried sourcing my rc file again, i tried debugging with:
 
 ```bash
+ssh -vvv -o ConnectTimeout=5 -i ~/.ssh/keyfile ubuntu@192.168.10.101
 ```
+
+and got this back:
+
+```bash
+debug1: OpenSSH_10.2p1, LibreSSL 3.3.6
+debug3: Running on Darwin 25.3.0 Darwin Kernel Version 25.3.0: Wed Jan 28 20:56:34 PST 2026; root:xnu-12377.91.3~2/RELEASE_ARM64_T8112 arm64
+debug3: Started with: ssh -vvv -o ConnectTimeout=5 -i /Users/beasanssi/.ssh/keyfile ubuntu@192.168.10.101
+debug1: Reading configuration data /Users/beasanssi/.ssh/config
+debug1: Reading configuration data /etc/ssh/ssh_config
+debug1: /etc/ssh/ssh_config line 21: include /etc/ssh/ssh_config.d/* matched no files
+debug1: /etc/ssh/ssh_config line 54: Applying options for *
+debug2: resolve_canonicalize: hostname 192.168.10.101 is address
+debug3: expanded UserKnownHostsFile '~/.ssh/known_hosts' -> '/Users/beasanssi/.ssh/known_hosts'
+debug3: expanded UserKnownHostsFile '~/.ssh/known_hosts2' -> '/Users/beasanssi/.ssh/known_hosts2'
+debug1: Authenticator provider $SSH_SK_PROVIDER did not resolve; disabling
+debug3: channel_clear_timeouts: clearing
+debug3: ssh_connect_direct: entering
+debug1: Connecting to 192.168.10.101 [192.168.10.101] port 22.
+debug3: set_sock_tos: set socket 3 IP_TOS 0xb8
+debug2: fd 3 setting O_NONBLOCK
+debug1: connect to address 192.168.10.101 port 22: Operation timed out
+ssh: connect to host 192.168.10.101 port 22: Operation timed out
+```
+
+After going through the configuration of the resources I discovered that there is no router present, which means that nothing is getting connected to the external network and no floating ip's are being created. I checked the documentation on _registry.terraform.io_ and used the example from ther to use as a guide, and added it with my variables and names:
+
+```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "my_router"
+  external_network_id = "f67f0d72-0ddf-11e4-9d95-e1f29f417e2f"
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
+```
+
+as the external_network_id I used the id from the public network, which I found on OpenStack and added it to the variables. I then destroyed and built terraform again.
+

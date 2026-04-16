@@ -24,6 +24,16 @@ variable "subnet_name" {
   type        = string
 }
 
+variable "router_name" {
+  description = "Router name to connect private network to external network"
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "External network ID for floating IP allocation"
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Existing OpenStack keypair name for SSH access"
   type        = string
