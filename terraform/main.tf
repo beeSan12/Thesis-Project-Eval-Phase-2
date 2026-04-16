@@ -1,12 +1,3 @@
-provider "openstack" {
-  auth_url    = var.openstack_auth_url
-  user_name   = var.openstack_user_name
-  password    = var.openstack_password
-  tenant_name = var.openstack_tenant_name
-  region      = var.openstack_region
-  domain_name = var.openstack_domain_name
-}
-
 resource "openstack_networking_secgroup_v2" "web_sg" {
   name                 = "web-security-group"
   description          = "Security group for web servers"
