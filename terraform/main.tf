@@ -70,6 +70,11 @@ resource "openstack_networking_floatingip_v2" "web_fip" {
 # -------------------------------------------------------------------
 # Compute Instance
 # -------------------------------------------------------------------
+resource "openstack_networking_network_v2" "private_net" {
+  name           = var.network_name
+  admin_state_up = true
+}
+
 resource "openstack_compute_instance_v2" "web_server" {
   name              = var.instance_name
   image_name        = var.image_name
