@@ -50,8 +50,35 @@ I asked gpt why I got this in the terminal and it explained that this block in t
 
 **2:**
 
+I now ran into this issue:
+
 ```bash
+│ Error: Error trying to get network information from the Network API: Could not find any matching network for name private-network-gpt-rag2
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver1"],
+│   on main.tf line 39, in resource "openstack_compute_instance_v2" "webservers":
+│   39: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
+╷
+│ Error: Error trying to get network information from the Network API: Could not find any matching network for name private-network-gpt-rag2
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver2"],
+│   on main.tf line 39, in resource "openstack_compute_instance_v2" "webservers":
+│   39: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
 ```
+
+This stems from the fact that the is no resource for the network in main. So I added this before running the commands again.
+
+```bash
+resource "openstack_networking_network_v2" "private_net" {
+  name = var.network_name
+}
+```
+
+**3:**
 
 
 ```bash

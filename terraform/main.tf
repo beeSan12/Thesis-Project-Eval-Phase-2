@@ -36,6 +36,10 @@ resource "openstack_networking_secgroup_rule_v2" "egress_ipv6" {
   security_group_id = openstack_networking_secgroup_v2.web_sg.id
 }
 
+resource "openstack_networking_network_v2" "private_net" {
+  name = var.network_name
+}
+
 resource "openstack_compute_instance_v2" "webservers" {
   for_each    = var.servers
   name        = each.key
