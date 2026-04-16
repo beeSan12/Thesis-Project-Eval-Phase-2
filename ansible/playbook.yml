@@ -1,0 +1,119 @@
+---
+- name: Configure web server with nginx
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  vars:
+    nginx_document_root: /var/www/html
+    nginx_index_file: index.html
+    nginx_listen_port: 80
+
+  tasks:
+    # ------------------------------------------------------------------
+    # Package installation
+    # ------------------------------------------------------------------
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ------------------------------------------------------------------
+    # Ensure document root exists
+    # ------------------------------------------------------------------
+    - name: Create document root directory
+      ansible.builtin.file:
+        path: '{{ nginx_document_root }}'
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    # ------------------------------------------------------------------
+    # Deploy static HTML page
+    # ------------------------------------------------------------------
+    - name: Deploy static index.html
+      ansible.builtin.copy:
+        src: files/index.html
+        dest: '{{ nginx_document_root }}/{{ nginx_index_file }}'
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Reload nginx
+
+    # ------------------------------------------------------------------
+    # Configure nginx default site
+    # ------------------------------------------------------------------
+    - name: Deploy nginx default site configuration
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          server {
+              listen {{ nginx_listen_port }} default_server;
+              listen [::]:{{ nginx_listen_port }} default_server;
+
+              root {{ nginx_document_root }};
+              index {{ nginx_index_file }};
+
+              server_name _;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      when: ansible_os_family == "Debian"
+      notify: Reload nginx
+
+    - name: Deploy nginx configuration (RedHat)
+      ansible.builtin.copy:
+        dest: /etc/nginx/conf.d/default.conf
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          server {
+              listen {{ nginx_listen_port }} default_server;
+              listen [::]:{{ nginx_listen_port }} default_server;
+
+              root {{ nginx_document_root }};
+              index {{ nginx_index_file }};
+
+              server_name _;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      when: ansible_os_family == "RedHat"
+      notify: Reload nginx
+
+    # ------------------------------------------------------------------
+    # Ensure nginx is enabled and running
+    # ------------------------------------------------------------------
+    - name: Enable and start nginx service
+      ansible.builtin.systemd:
+        name: nginx
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.systemd:
+        name: nginx
+        state: reloaded

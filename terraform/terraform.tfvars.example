@@ -1,0 +1,12 @@
+# Copy this file to terraform.tfvars and fill in your values.
+
+ssh_key_name     = "my-keypair"
+private_key_path = "~/.ssh/id_rsa"
+image_name       = "Ubuntu 22.04"
+flavor_name      = "m1.small"
+network_name     = "private"
+floating_ip_pool = "public"
+instance_name    = "web-server"
+ssh_user         = "ubuntu"
+region           = "RegionOne"
+availability_zone = "nova"
