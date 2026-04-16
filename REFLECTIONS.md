@@ -240,3 +240,47 @@ resource "openstack_networking_router_interface_v2" "router_interface_1" {
 
 as the external_network_id I used the id from the public network, which I found on OpenStack and added it to the variables. I then destroyed and built terraform again.
 
+**6:**
+
+
+```bash
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 4a4c7881-6f87-4292-9abc-6f25324f6735 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver2"],
+│   on main.tf line 60, in resource "openstack_compute_instance_v2" "webservers":
+│   60: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 4a4c7881-6f87-4292-9abc-6f25324f6735 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver1"],
+│   on main.tf line 60, in resource "openstack_compute_instance_v2" "webservers":
+│   60: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+```
+
+I tried simply moving the router resources to under the webservers but that didn't help I asked gpt what it could be. The response was that the webservers are only dependent on the network and not the subnet. So it suggested I simply added this to the webservers resources under the network:
+
+
+```bash
+depends_on = [
+    openstack_networking_subnet_v2.private_subnet
+  ]
+```
+
+I did so and tried running the commands again
+
+```bash
+```
+
+
+
+```bash
+```
+
+
+
+```bash
+```

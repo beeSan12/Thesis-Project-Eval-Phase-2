@@ -1,5 +1,5 @@
 resource "openstack_networking_secgroup_v2" "web_sg" {
-  name                 = "web-security-group"
+  name                 = var.security_group_name
   description          = "Security group for web servers"
   delete_default_rules = true
 }
@@ -47,16 +47,6 @@ resource "openstack_networking_subnet_v2" "private_subnet" {
   ip_version = 4
 }
 
-resource "openstack_networking_router_v2" "router" {
-  name                = var.router_name
-  external_network_id = var.external_network_id
-}
-
-resource "openstack_networking_router_interface_v2" "router_interface_1" {
-  router_id = openstack_networking_router_v2.router.id
-  subnet_id = openstack_networking_subnet_v2.private_subnet.id
-}
-
 resource "openstack_compute_instance_v2" "webservers" {
   for_each    = var.servers
   name        = each.key
@@ -72,11 +62,25 @@ resource "openstack_compute_instance_v2" "webservers" {
     uuid = openstack_networking_network_v2.private_net.id
   }
 
+  depends_on = [
+    openstack_networking_subnet_v2.private_subnet
+  ]
+
   metadata = {
     role         = "webserver"
     server_name  = each.key
     html_content = each.value.html_content
   }
+}
+
+resource "openstack_networking_router_v2" "router" {
+  name                = var.router_name
+  external_network_id = var.external_network_id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.private_subnet.id
 }
 
 resource "local_file" "ansible_inventory" {

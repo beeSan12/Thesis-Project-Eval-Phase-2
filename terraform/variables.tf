@@ -34,6 +34,11 @@ variable "external_network_id" {
   type        = string
 }
 
+variable "security_group_name" {
+  description = "Name of the security group to create"
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Existing OpenStack keypair name for SSH access"
   type        = string
