@@ -119,3 +119,45 @@ resource "openstack_networking_subnet_v2" "private_subnet" {
 I then ran the commands again.
 
 **5:**
+
+Next issue:
+
+```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 001e1c86-c950-4b35-8d01-9c3fbb44df5c requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web_server,
+│   on main.tf line 85, in resource "openstack_compute_instance_v2" "web_server":
+│   85: resource "openstack_compute_instance_v2" "web_server" {
+│ 
+╵
+```
+
+After checking with gpt I it appears that the issue is still there because of how the network and subnet are linked. In this resource:
+
+```bash
+resource "openstack_compute_instance_v2" "web_server" {
+  name              = var.instance_name
+  image_name        = var.image_name
+  flavor_name       = var.flavor_name
+  key_pair          = var.ssh_key_name
+  availability_zone = var.availability_zone
+
+  security_groups = [
+    openstack_networking_secgroup_v2.web_sg.name
+  ]
+
+  network {
+    name = var.network_name
+  }
+}
+```
+
+The network is reffering to the network name and not the ID. So I tried using UUID instead of name:
+
+```bash
+uuid = openstack_networking_network_v2.private_net.id
+```
+
+and tried running the commands again.
+
+**6:**
