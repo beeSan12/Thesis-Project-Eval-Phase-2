@@ -190,3 +190,27 @@ resource "openstack_networking_router_interface_v2" "router_interface" {
 ```
 
 and to add the external network id to the variables, which I can find on OpenStack. Since I'm using the public network as the external one I took that ID and added to the variables under the name __external_network_id__. I then tried running everything again.
+
+```bash
+
+Apply complete! Resources: 13 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+floating_ip = "194.47.170.140"
+instance_id = "a87c2f1f-857b-42b0-95db-ec97a040e125"
+instance_name = "web_server_rag_claude"
+security_group_id = "fdd01798-919c-415b-b51c-d525ab6bc6cc"
+ssh_command = "ssh -i ~/.ssh/keyfile ubuntu@194.47.170.140"
+web_url = "http://194.47.170.140"
+```
+
+The result was now that the WM was successfully created! So now I proceeded with the next step in the instructions.
+
+**7:**
+
+```bash
+```
+
+```bash
+```
