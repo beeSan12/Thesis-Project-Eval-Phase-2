@@ -1,0 +1,44 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Install nginx
+      package:
+        name: nginx
+        state: present
+
+    - name: Ensure nginx is enabled and started
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Deploy custom index.html
+      copy:
+        dest: /var/www/html/index.html
+        content: '{{ web_content }}'
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Ensure nginx listens on port 80
+      lineinfile:
+        path: /etc/nginx/sites-available/default
+        regexp: '^\s*listen\s+80\s+default_server;'
+        line: '	listen 80 default_server;'
+      notify: Restart nginx
+
+    - name: Ensure IPv4 default server block exists
+      lineinfile:
+        path: /etc/nginx/sites-available/default
+        regexp: '^\s*listen\s+80;'
+        line: '	listen 80;'
+      notify: Restart nginx
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted

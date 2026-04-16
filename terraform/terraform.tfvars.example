@@ -1,0 +1,13 @@
+openstack_auth_url    = "https://openstack.example.com:5000/v3"
+openstack_user_name   = "your-user"
+openstack_password    = "your-password"
+openstack_tenant_name = "your-project"
+openstack_region      = "RegionOne"
+openstack_domain_name = "Default"
+
+image_name           = "ubuntu-22.04"
+flavor_name          = "m1.small"
+network_name         = "private-network"
+keypair_name         = "my-keypair"
+ssh_private_key_file = "~/.ssh/id_rsa"
+ansible_user         = "ubuntu"
