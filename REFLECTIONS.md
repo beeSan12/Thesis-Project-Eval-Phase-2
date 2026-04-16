@@ -351,5 +351,71 @@ server_ips = {
 
 **8:**
 
+I then tried running the ansible playbook again and got this error again:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.172 port 22: Operation timed out
+fatal: [webserver1]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.172 port 22: Operation timed out", "unreachable": true}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.188 port 22: Operation timed out
+fatal: [webserver2]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.188 port 22: Operation timed out", "unreachable": true}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % 
+```
+
+the playbook was still using the private ips instead of floatingips so it needed to be updated. So in the resource for creating ansible inventory file i changed the ip to use 
+
+```bash
+ ip           = openstack_networking_floatingip_v2.webservers[name].address
+```
+
+instead of
+
+```bash
+ip = instance.access_ip_v4 != "" ? instance.access_ip_v4 : instance.network[0].fixed_ip_v4
+```
+
+Then I ran the commands again and ran the playbook
+
+**9:**
+
+I got the same error as before and tried logging in to the server with the floating IPs and added the fingerprints and that worked. I therfore ran the playbook again
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml 
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Install nginx] **************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Module failed: '/usr/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]
+E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]
+E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/site.yml:7:7
+
+5
+6   tasks:
+7     - name: Install nginx
+        ^ column 7
+
+fatal: [webserver2]: FAILED! => {"cache_update_time": 1754398824, "cache_updated": false, "changed": false, "msg": "'/usr/bin/apt-get -y -o \"Dpkg::Options::=--force-confdef\" -o \"Dpkg::Options::=--force-confold\" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "rc": 100, "stderr": "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "stderr_lines": ["E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]", "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]", "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"], "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 551 kB of archives.\nAfter this operation, 1596 kB of additional disk space will be used.\nErr:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.82 80]\nErr:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.82 80]\n", "stdout_lines": ["Reading package lists...", "Building dependency tree...", "Reading state information...", "The following additional packages will be installed:", "  nginx-common", "Suggested packages:", "  fcgiwrap nginx-doc ssl-cert", "The following NEW packages will be installed:", "  nginx nginx-common", "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.", "Need to get 551 kB of archives.", "After this operation, 1596 kB of additional disk space will be used.", "Err:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.82 80]", "Err:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.82 80]"]}
+```
+
+
+```bash
+```
+
 ```bash
 ```

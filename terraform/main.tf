@@ -103,7 +103,7 @@ resource "local_file" "ansible_inventory" {
     servers = {
       for name, instance in openstack_compute_instance_v2.webservers :
       name => {
-        ip           = instance.access_ip_v4 != "" ? instance.access_ip_v4 : instance.network[0].fixed_ip_v4
+        ip           = openstack_networking_floatingip_v2.webservers[name].address
         html_content = var.servers[name].html_content
       }
     }
