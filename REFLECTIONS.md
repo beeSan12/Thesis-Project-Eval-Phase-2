@@ -117,11 +117,32 @@ And then tried running the commands again.
 **4:**
 
 ```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 38811625-6a90-4f5e-843d-217f5c8e9877 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver2"],
+│   on main.tf line 50, in resource "openstack_compute_instance_v2" "webservers":
+│   50: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 38811625-6a90-4f5e-843d-217f5c8e9877 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver1"],
+│   on main.tf line 50, in resource "openstack_compute_instance_v2" "webservers":
+│   50: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
 ```
 
+This appears to be connected to how the network is referred to in the webservers resource. It uses name but should be using ID as the error message shows. So I used this as suggested from GPT:
 
 ```bash
+uuid = openstack_networking_network_v2.private_net.id
 ```
+
+and then tried running the commands again.
+
+**5:**
 
 
 ```bash

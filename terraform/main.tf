@@ -59,7 +59,7 @@ resource "openstack_compute_instance_v2" "webservers" {
   ]
 
   network {
-    name = var.network_name
+    uuid = openstack_networking_network_v2.private_net.id
   }
 
   metadata = {
