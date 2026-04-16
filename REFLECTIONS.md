@@ -413,10 +413,77 @@ Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/site.yml:7:
 fatal: [webserver2]: FAILED! => {"cache_update_time": 1754398824, "cache_updated": false, "changed": false, "msg": "'/usr/bin/apt-get -y -o \"Dpkg::Options::=--force-confdef\" -o \"Dpkg::Options::=--force-confold\" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "rc": 100, "stderr": "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "stderr_lines": ["E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.82 80]", "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.82 80]", "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"], "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 551 kB of archives.\nAfter this operation, 1596 kB of additional disk space will be used.\nErr:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.82 80]\nErr:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.82 80]\n", "stdout_lines": ["Reading package lists...", "Building dependency tree...", "Reading state information...", "The following additional packages will be installed:", "  nginx-common", "Suggested packages:", "  fcgiwrap nginx-doc ssl-cert", "The following NEW packages will be installed:", "  nginx nginx-common", "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.", "Need to get 551 kB of archives.", "After this operation, 1596 kB of additional disk space will be used.", "Err:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.82 80]", "Err:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.82 80]"]}
 ```
 
-The nginx version being installed in the playbook is deprecated so I need to add a task updating the apt before installing. Then I ran the playbook again.
+The nginx version being installed in the playbook is deprecated so I need to add a task updating the apt before installing.
 
 ```bash
+- name: Update apt package cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+        
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: latest
+        update_cache: true
 ```
 
+**10:**
+
+Then I ran the playbook again. It got me a bit further, but I ran in to a new issue:
+
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Update apt package cache] ***************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Install nginx] **************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Ensure nginx is enabled and started] ****************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Deploy custom index.html] ***************************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+TASK [Ensure nginx listens on port 80] ********************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Ensure IPv4 default server block exists] ************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+RUNNING HANDLER [Restart nginx] ***************************************************************************************************************************************************************************
+[ERROR]: Task failed: Module failed: Unable to restart service nginx: Job for nginx.service failed because the control process exited with error code.
+See "systemctl status nginx.service" and "journalctl -xeu nginx.service" for details.
+
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/site.yml:47:7
+
+45
+46   handlers:
+47     - name: Restart nginx
+         ^ column 7
+
+fatal: [webserver1]: FAILED! => {"changed": false, "msg": "Unable to restart service nginx: Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.\n"}
+fatal: [webserver2]: FAILED! => {"changed": false, "msg": "Unable to restart service nginx: Job for nginx.service failed because the control process exited with error code.\nSee \"systemctl status nginx.service\" and \"journalctl -xeu nginx.service\" for details.\n"}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+webserver1                 : ok=7    changed=2    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=7    changed=2    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % 
 ```
+
+I removed the tasks __Ensure IPv4 default server block exists__ and __Ensure nginx listens on port 80__ to see if it works. It didn't since something is wrongly configurated on nginx. So I rebuilt the servers again

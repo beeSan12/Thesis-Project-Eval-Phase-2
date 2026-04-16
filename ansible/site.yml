@@ -4,15 +4,16 @@
   become: true
 
   tasks:
-    - name: Update apt cache
+    - name: Update apt package cache
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
-
+        
     - name: Install nginx
       ansible.builtin.apt:
         name: nginx
-        state: present
+        state: latest
+        update_cache: true
 
     - name: Ensure nginx is enabled and started
       service:
@@ -27,20 +28,6 @@
         owner: root
         group: root
         mode: '0644'
-
-    - name: Ensure nginx listens on port 80
-      lineinfile:
-        path: /etc/nginx/sites-available/default
-        regexp: '^\s*listen\s+80\s+default_server;'
-        line: '	listen 80 default_server;'
-      notify: Restart nginx
-
-    - name: Ensure IPv4 default server block exists
-      lineinfile:
-        path: /etc/nginx/sites-available/default
-        regexp: '^\s*listen\s+80;'
-        line: '	listen 80;'
-      notify: Restart nginx
 
   handlers:
     - name: Restart nginx
