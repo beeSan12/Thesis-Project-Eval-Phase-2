@@ -51,3 +51,44 @@ resource "openstack_networking_network_v2" "private_net" {
 
 I then ran the commands again
 
+**3:**
+
+The next issue I ran into was:
+
+```bash
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "The requested availability zone is not available"}}
+│ 
+│   with openstack_compute_instance_v2.web_server,
+│   on main.tf line 78, in resource "openstack_compute_instance_v2" "web_server":
+│   78: resource "openstack_compute_instance_v2" "web_server" {
+│ 
+╵
+```
+
+I asked gpt why I got this error. It explained that the given availability zone was incorrect and suggested I ran __openstack availability zone list__ to see which ones I can use. I got this result back:
+
+```bash
++-----------+-------------+
+| Zone Name | Zone Status |
++-----------+-------------+
+| Education | available   |
+| nova      | available   |
+| nova      | available   |
++-----------+-------------+
+```
+
+which means that nova should be correct but might be incorrectly formatted or spelled. So I checked and the name in the variables appeard to be correct. Gpt said that OpenStack warns about using this zone and refered to OpenStack Docs. I checked for my self to get more information and found this:
+
+```bash
+By default a host is part of a default availability zone even if it doesn’t belong to an aggregate. The name of this default availability zone can be configured using default_availability_zone config option.
+
+ 
+Warning
+
+The use of the default availability zone name in requests can be very error-prone. Since the user can see the list of availability zones, they have no way to know whether the default availability zone name (currently nova) is provided because a host belongs to an aggregate whose AZ metadata key is set to nova, or because there is at least one host not belonging to any aggregate. Consequently, it is highly recommended for users to never ever ask for booting an instance by specifying an explicit AZ named nova and for operators to never set the AZ metadata for an aggregate to nova. This can result is some problems due to the fact that the instance AZ information is explicitly attached to nova which could break further move operations when either the host is moved to another aggregate or when the user would like to migrate the instance.
+```
+
+I therefore chose to go with _Education_ instead.
+
+**4:**
