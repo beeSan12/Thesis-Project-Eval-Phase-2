@@ -486,4 +486,60 @@ webserver2                 : ok=7    changed=2    unreachable=0    failed=1    s
 beasanssi@MacBook-Air-som-tillhor-Bea ansible % 
 ```
 
-I removed the tasks __Ensure IPv4 default server block exists__ and __Ensure nginx listens on port 80__ to see if it works. It didn't since something is wrongly configurated on nginx. So I rebuilt the servers again
+I removed the tasks __Ensure IPv4 default server block exists__ and __Ensure nginx listens on port 80__ to see if it works. It didn't since something is wrongly configurated on nginx. So I rebuilt the servers again. The new output:
+
+```bash
+Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+floating_ips = {
+  "webserver1" = "194.47.170.137"
+  "webserver2" = "194.47.170.83"
+}
+inventory_file = "./../ansible/inventory.ini"
+server_ips = {
+  "webserver1" = "192.168.10.216"
+  "webserver2" = "192.168.10.36"
+}
+```
+
+**11:**
+
+Running the playbook keeps getting stuck on the task update and install nginx. After discussing with gpt I got the suggestion to try to update apt in the server directly to see if the process gets stuck there too. This worked on the server so I tried running the playbook again.
+
+Since I only did this for one server, the playbook got stuck again. So did the same thing with the other server. And then tried running the playbook again.
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml 
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Update apt package cache] ***************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Install nginx] **************************************************************************************************************************************************************************************
+ok: [webserver1]
+changed: [webserver2]
+
+TASK [Ensure nginx is enabled and started] ****************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Deploy custom index.html] ***************************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+webserver1                 : ok=5    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=5    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % 
+```
+
+So i tried the floating ip in the browser after this, and they both worked!

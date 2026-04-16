@@ -8,21 +8,21 @@
       ansible.builtin.apt:
         update_cache: true
         cache_valid_time: 3600
+        lock_timeout: 300
         
     - name: Install nginx
       ansible.builtin.apt:
         name: nginx
-        state: latest
-        update_cache: true
+        state: present
 
     - name: Ensure nginx is enabled and started
-      service:
+      ansible.builtin.service:
         name: nginx
         state: started
         enabled: true
 
     - name: Deploy custom index.html
-      copy:
+      ansible.builtin.copy:
         dest: /var/www/html/index.html
         content: '{{ web_content }}'
         owner: root
