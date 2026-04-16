@@ -207,10 +207,59 @@ web_url = "http://194.47.170.140"
 
 The result was now that the WM was successfully created! So now I proceeded with the next step in the instructions.
 
-**7:**
+## Result
+
+I tested the SSH connectivity as the given instructions said and got this:
 
 ```bash
+SSH is ready
 ```
 
+On to the next step I ran the playbook using the generated inventory and got this result
+
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini playbook.yml
+
+PLAY [Configure web server with nginx] ********************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[WARNING]: Host 'web-server' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [web-server]
+
+TASK [Update apt cache (Debian/Ubuntu)] *******************************************************************************************************************************************************************
+changed: [web-server]
+
+TASK [Install nginx (Debian/Ubuntu)] **********************************************************************************************************************************************************************
+changed: [web-server]
+
+TASK [Install nginx (RedHat/CentOS)] **********************************************************************************************************************************************************************
+skipping: [web-server]
+
+TASK [Create document root directory] *********************************************************************************************************************************************************************
+ok: [web-server]
+
+TASK [Deploy static index.html] ***************************************************************************************************************************************************************************
+changed: [web-server]
+
+TASK [Deploy nginx default site configuration] ************************************************************************************************************************************************************
+changed: [web-server]
+
+TASK [Deploy nginx configuration (RedHat)] ****************************************************************************************************************************************************************
+skipping: [web-server]
+
+TASK [Enable and start nginx service] *********************************************************************************************************************************************************************
+ok: [web-server]
+
+RUNNING HANDLER [Reload nginx] ****************************************************************************************************************************************************************************
+changed: [web-server]
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+web-server                 : ok=8    changed=5    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
 ```
+
+This showed that the playbook was ran successfully. So the next step was to try the ip using a browser. This worked, everything is up and running!
+
+## Thoughts
+
+This version of IaC went faster to get up and running, but had a more serious issue than the other two I tested (raw-gpt and rag-eval-gpt). It used the nova availability zone even though the documents ingested clearly warned about this. 
