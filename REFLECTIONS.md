@@ -16,7 +16,7 @@ and after searching this means setting the OS_ variables somewhere safe, but the
 
 ## Issues
 
-**1:*
+**1:**
 
 After trying to run the experiment with __terraform init__ and __terraform plan -out=tfplan__ the first time with just the given files as they are I ran in to this:
 
@@ -79,6 +79,45 @@ resource "openstack_networking_network_v2" "private_net" {
 ```
 
 **3:**
+
+I now ran into a new issue:
+
+```bash
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 78cb93b6-16c8-432a-8211-adab8d84ea78 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver1"],
+│   on main.tf line 43, in resource "openstack_compute_instance_v2" "webservers":
+│   43: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 78cb93b6-16c8-432a-8211-adab8d84ea78 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.webservers["webserver2"],
+│   on main.tf line 43, in resource "openstack_compute_instance_v2" "webservers":
+│   43: resource "openstack_compute_instance_v2" "webservers" {
+│ 
+╵
+```
+
+The resources are missing a subnet. So I added this under the network resource:
+
+```bash
+resource "openstack_networking_subnet_v2" "private_subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.private_net.id
+  cidr       = "192.168.10.0/24"
+  ip_version = 4
+}
+```
+
+And then tried running the commands again.
+
+**4:**
+
+```bash
+```
 
 
 ```bash

@@ -40,6 +40,13 @@ resource "openstack_networking_network_v2" "private_net" {
   name = var.network_name
 }
 
+resource "openstack_networking_subnet_v2" "private_subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.private_net.id
+  cidr       = "192.168.10.0/24"
+  ip_version = 4
+}
+
 resource "openstack_compute_instance_v2" "webservers" {
   for_each    = var.servers
   name        = each.key
