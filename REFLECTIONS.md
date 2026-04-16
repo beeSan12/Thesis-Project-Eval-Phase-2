@@ -161,3 +161,32 @@ uuid = openstack_networking_network_v2.private_net.id
 and tried running the commands again.
 
 **6:**
+
+Next issue:
+
+```bash
+
+│ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/1be7ec8a-2948-47fe-a0b6-c09c6aff3eba/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.171.182 to fixed IP 192.168.10.15 for instance 1be7ec8a-2948-47fe-a0b6-c09c6aff3eba. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet 526533a7-ecb7-4e6b-9c8e-de318016434d.  Therefore, cannot associate Port d8a583b9-9c21-48d1-b8c2-b17517c0fa77 with a Floating IP.\nNeutron server returns request_ids: ['req-2ca4bd1f-db3b-4942-895c-f006bb47f8ae']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.web_fip_assoc,
+│   on main.tf line 104, in resource "openstack_compute_floatingip_associate_v2" "web_fip_assoc":
+│  104: resource "openstack_compute_floatingip_associate_v2" "web_fip_assoc" {
+│ 
+╵
+```
+
+The issue seems to stem from not having a router with a gateway to the external network and an interface for the subnet. GPT suggests that I add this to the resources:
+
+```bash
+resource "openstack_networking_router_v2" "router" {
+  name                = var.router_name
+  external_network_id = var.external_network_id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.private_subnet.id
+}
+```
+
+and to add the external network id to the variables, which I can find on OpenStack. Since I'm using the public network as the external one I took that ID and added to the variables under the name __external_network_id__. I then tried running everything again.
