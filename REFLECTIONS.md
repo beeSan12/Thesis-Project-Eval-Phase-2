@@ -140,12 +140,45 @@ This appears to be connected to how the network is referred to in the webservers
 uuid = openstack_networking_network_v2.private_net.id
 ```
 
-and then tried running the commands again.
+and then tried running the commands again. The result was:
+
+```bash
+
+Apply complete! Resources: 10 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventory_file = "./../ansible/inventory.ini"
+server_ips = {
+  "webserver1" = "192.168.10.101"
+  "webserver2" = "192.168.10.24"
+}
+```
+
+I proceeded with the next step in the instructions, which was running:
+
+```bash
+ansible-playbook -i inventory.ini site.yml
+```
 
 **5:**
 
+When running the playbook I ran in to this issue:
 
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.101 port 22: Operation timed out
+fatal: [webserver1]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.101 port 22: Operation timed out", "unreachable": true}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.24 port 22: Operation timed out
+fatal: [webserver2]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.24 port 22: Operation timed out", "unreachable": true}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
 
