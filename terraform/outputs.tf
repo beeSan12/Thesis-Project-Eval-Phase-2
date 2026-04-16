@@ -6,6 +6,14 @@ output "server_ips" {
   }
 }
 
+output "floating_ips" {
+  description = "Floating IPs assigned to the servers"
+  value = {
+    for name, fip in openstack_networking_floatingip_v2.webservers :
+    name => fip.address
+  }
+}
+
 output "inventory_file" {
   description = "Path to generated Ansible inventory"
   value       = local_file.ansible_inventory.filename

@@ -34,6 +34,11 @@ variable "external_network_id" {
   type        = string
 }
 
+variable "external_network_name" {
+  description = "External network name for floating IP allocation (alternative to ID)"
+  type        = string
+}
+
 variable "security_group_name" {
   description = "Name of the security group to create"
   type        = string

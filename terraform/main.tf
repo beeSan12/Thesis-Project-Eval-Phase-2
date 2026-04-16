@@ -83,6 +83,18 @@ resource "openstack_networking_router_interface_v2" "router_interface_1" {
   subnet_id = openstack_networking_subnet_v2.private_subnet.id
 }
 
+resource "openstack_networking_floatingip_v2" "webservers" {
+  for_each = var.servers
+  pool     = var.external_network_name
+}
+
+resource "openstack_compute_floatingip_associate_v2" "web_fip_association" {
+  for_each    = var.servers
+  floating_ip = openstack_networking_floatingip_v2.webservers[each.key].address
+  instance_id = openstack_compute_instance_v2.webservers[each.key].id
+}
+
+
 resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
   content = templatefile("${path.module}/templates/inventory.ini.tftpl", {

@@ -242,7 +242,6 @@ as the external_network_id I used the id from the public network, which I found 
 
 **6:**
 
-
 ```bash
 ╷
 │ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 4a4c7881-6f87-4292-9abc-6f25324f6735 requires a subnet in order to boot instances on."}}
@@ -263,24 +262,94 @@ as the external_network_id I used the id from the public network, which I found 
 
 I tried simply moving the router resources to under the webservers but that didn't help I asked gpt what it could be. The response was that the webservers are only dependent on the network and not the subnet. So it suggested I simply added this to the webservers resources under the network:
 
-
 ```bash
 depends_on = [
     openstack_networking_subnet_v2.private_subnet
   ]
 ```
 
-I did so and tried running the commands again
+I did so and tried running the commands again and got this:
 
 ```bash
+Apply complete! Resources: 12 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventory_file = "./../ansible/inventory.ini"
+server_ips = {
+  "webserver1" = "192.168.10.9"
+  "webserver2" = "192.168.10.194"
+}
 ```
 
+I then tried the next step which was running the playbook.
 
+**7:**
 
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini site.yml
+
+PLAY [Configure web servers] ******************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.9 port 22: Operation timed out
+fatal: [webserver1]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.9 port 22: Operation timed out", "unreachable": true}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.194 port 22: Operation timed out
+fatal: [webserver2]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.10.194 port 22: Operation timed out", "unreachable": true}
+
+PLAY RECAP ************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
 ```
 
+The configurations I had made still gave me this error. After consulting gpt I got the answer that I was missing a floating ip. So i checked the documentation again on registry.terraform.io and added this to my resources:
 
+```bash
+resource "openstack_networking_port_v2" "port_1" {
+  network_id = "a5bbd213-e1d3-49b6-aed1-9df60ea94b9a"
+}
+
+resource "openstack_networking_floatingip_associate_v2" "fip_1" {
+  floating_ip = "1.2.3.4"
+  port_id     = openstack_networking_port_v2.port_1.id
+}
+```
+
+but then after reading more about it I realized I should add a floating ip for each server. I therefore tried this instead, with some guidence form gpt:
+
+```bash
+resource "openstack_networking_floatingip_v2" "webservers" {
+  for_each = var.servers
+  pool     = var.external_network_name
+}
+
+resource "openstack_compute_floatingip_associate_v2" "web_fip_association" {
+  for_each    = var.servers
+  floating_ip = openstack_networking_floatingip_v2.webservers[each.key].address
+  instance_id = openstack_compute_instance_v2.webservers[each.key].id
+}
+```
+
+I also added an output for the floating ips to see that they have been created. The output was then:
+
+```bash
+Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+floating_ips = {
+  "webserver1" = "194.47.171.193"
+  "webserver2" = "194.47.171.83"
+}
+inventory_file = "./../ansible/inventory.ini"
+server_ips = {
+  "webserver1" = "192.168.10.172"
+  "webserver2" = "192.168.10.188"
+}
+```
+
+**8:**
 
 ```bash
 ```
