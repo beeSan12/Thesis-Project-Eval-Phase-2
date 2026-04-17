@@ -1,0 +1,52 @@
+---
+# ----------------------------------------------------------------------------
+# playbook.yml - Install nginx and deploy per-server HTML content
+# ----------------------------------------------------------------------------
+- name: Configure web servers with nginx
+  hosts: webservers
+  become: true
+  gather_facts: true
+
+  tasks:
+    # ---- Package installation ------------------------------------------------
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+
+    # ---- Nginx configuration -------------------------------------------------
+    - name: Deploy nginx site configuration (listen on port 80)
+      ansible.builtin.template:
+        src: templates/nginx-default.conf.j2
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload nginx
+
+    # ---- Per-server HTML content ---------------------------------------------
+    - name: Deploy index.html identifying this server
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: www-data
+        group: www-data
+        mode: "0644"
+
+    # ---- Service management --------------------------------------------------
+    - name: Ensure nginx is enabled and running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

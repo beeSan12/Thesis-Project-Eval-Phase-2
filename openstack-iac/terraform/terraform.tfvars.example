@@ -1,0 +1,23 @@
+# -----------------------------------------------------------------------------
+# terraform.tfvars.example
+# Copy to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control.
+# -----------------------------------------------------------------------------
+
+openstack_auth_url    = "https://your-openstack:5000/v3"
+openstack_region      = "RegionOne"
+openstack_tenant_name = "my-project"
+
+image_name   = "Ubuntu-22.04"
+flavor_name  = "m1.small"
+network_name = "private-net"
+keypair_name = "my-keypair"
+
+ssh_user             = "ubuntu"
+ssh_private_key_path = "~/.ssh/id_rsa"
+
+# Add more servers by extending this map — no other changes needed
+webservers = {
+  webserver1 = { content = "webserver1" }
+  webserver2 = { content = "webserver2" }
+}
