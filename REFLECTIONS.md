@@ -89,10 +89,34 @@ data "openstack_networking_subnet_v2" "subnet_1" {
 ```
 
 I added this to my resources and ran apply again. 
-```
+
 **4:**
+
+I got a new issue then, I hadn't configured the subnet correctly
+
 ```bash
+╷
+│ Error: Your query returned no openstack_networking_subnet_v2. Please change your search criteria and try again.
+│ 
+│   with data.openstack_networking_subnet_v2.subnet,
+│   on main.tf line 66, in data "openstack_networking_subnet_v2" "subnet":
+│   66: data "openstack_networking_subnet_v2" "subnet" {
+│ 
+╵
 ```
+
+After checking with gpt I added missing references to my subnet. And I was also using data instead of resource, which I shouldn't since I don't have an existing subnet. I followed the suggestion I got:
+
+```bash
+resource "openstack_networking_subnet_v2" "subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.network.id
+  cidr       = var.subnet_cidr
+  ip_version = 4
+}
+```
+
+and ran apply again.
 
 ```bash
 ```
