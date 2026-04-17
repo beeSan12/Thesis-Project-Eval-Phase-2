@@ -10,7 +10,6 @@ variable "openstack_auth_url" {
 variable "openstack_region" {
   description = "OpenStack region name"
   type        = string
-  default     = "RegionOne"
 }
 
 variable "openstack_tenant_name" {
@@ -24,7 +23,6 @@ variable "openstack_tenant_name" {
 variable "image_name" {
   description = "Name of the OS image to use for instances"
   type        = string
-  default     = "Ubuntu-22.04"
 }
 
 variable "flavor_name" {
@@ -36,7 +34,6 @@ variable "flavor_name" {
 variable "network_name" {
   description = "Name of the OpenStack network to attach instances to"
   type        = string
-  default     = "default"
 }
 
 variable "keypair_name" {
@@ -47,13 +44,11 @@ variable "keypair_name" {
 variable "ssh_user" {
   description = "SSH username for the provisioned instances"
   type        = string
-  default     = "ubuntu"
 }
 
 variable "ssh_private_key_path" {
   description = "Local path to the SSH private key for Ansible access"
   type        = string
-  default     = "~/.ssh/id_rsa"
 }
 
 variable "webservers" {
