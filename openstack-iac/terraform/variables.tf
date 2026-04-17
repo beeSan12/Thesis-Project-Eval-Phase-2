@@ -5,16 +5,19 @@
 variable "openstack_auth_url" {
   description = "OpenStack Keystone authentication URL"
   type        = string
+  default     = null
 }
 
 variable "openstack_region" {
   description = "OpenStack region name"
   type        = string
+  default     = null
 }
 
 variable "openstack_tenant_name" {
   description = "OpenStack project/tenant name"
   type        = string
+  default     = null
 }
 
 # Credentials sourced from environment variables (OS_USERNAME, OS_PASSWORD)
@@ -48,6 +51,11 @@ variable "ssh_user" {
 
 variable "ssh_private_key_path" {
   description = "Local path to the SSH private key for Ansible access"
+  type        = string
+}
+
+variable "security_group_name" {
+  description = "Name of the security group to create for the instances"
   type        = string
 }
 

@@ -32,7 +32,7 @@ provider "openstack" {
 # Security Group — SSH (22) + HTTP (80) inbound
 # ---------------------------------------------------------------------------
 resource "openstack_networking_secgroup_v2" "web_sg" {
-  name        = "web-servers-sg"
+  name        = var.security_group_name
   description = "Allow SSH and HTTP inbound traffic"
 }
 
@@ -59,6 +59,10 @@ resource "openstack_networking_secgroup_rule_v2" "http" {
 # ---------------------------------------------------------------------------
 # Compute Instances — one per entry in var.webservers (loop, no duplication)
 # ---------------------------------------------------------------------------
+resource "openstack_networking_network_v2" "network" {
+  name = var.network_name
+}
+
 resource "openstack_compute_instance_v2" "web" {
   for_each = var.webservers
 
