@@ -198,11 +198,41 @@ I needed to run destroy first! Then I ran init, plan and apply again.
 
 After checking with GPT I found out that the subnet needs to be correctly connected to the network and instance. In the instance the network is referred to through name. But according to gpt it should be the networks ID. So it's better to use UUID instead. I updated this before destroying and applying.
 
-```bash
-```
+**8:**
 
 ```bash
+╷
+│ Error: Error creating OpenStack server: Request forbidden: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"forbidden": {"code": 403, "message": "Quota exceeded for ram: Requested 373760, but already used 0 of 30720 ram"}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver2"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Request forbidden: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"forbidden": {"code": 403, "message": "Quota exceeded for ram: Requested 373760, but already used 0 of 30720 ram"}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver1"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
 ```
+
+The flavor I was using was to big, so I changed this to a smaller one and ran the commands again. The servers were successfully built!
+
+```bash
+Apply complete! Resources: 8 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+instance_ips = {
+  "webserver1" = "192.168.199.152"
+  "webserver2" = "192.168.199.141"
+}
+inventory_file = "./../ansible/inventory.ini"
+```
+
+I proceeded to continue with the next step in the instruction.
 
 ```bash
 ```
