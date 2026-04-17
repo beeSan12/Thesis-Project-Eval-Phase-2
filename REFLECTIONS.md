@@ -64,15 +64,31 @@ data "openstack_networking_network_v2" "network" {
 
 I then ran apply again.
 
-
 **3:**
-```bash
-```
+
+Next issue:
 
 ```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network ec2af08d-189e-42d1-b661-cb21b6beb134 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver2"],
+│   on main.tf line 66, in resource "openstack_compute_instance_v2" "web":
+│   66: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network ec2af08d-189e-42d1-b661-cb21b6beb134 requires a subnet in order to boot instances on."}}
 ```
 
+The network seems to be in need of subnet according to the error message. I checked the documentation again, which said:
+
 ```bash
+data "openstack_networking_subnet_v2" "subnet_1" {
+  name = "subnet_1"
+}
+```
+
+I added this to my resources and ran apply again. 
 ```
 **4:**
 ```bash

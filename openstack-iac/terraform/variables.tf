@@ -39,6 +39,11 @@ variable "network_name" {
   type        = string
 }
 
+variable "subnet_name" {
+  description = "Name of the OpenStack subnet to use for instances"
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Name of the SSH keypair already registered in OpenStack"
   type        = string
