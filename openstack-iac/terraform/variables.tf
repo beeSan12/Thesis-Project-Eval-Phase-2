@@ -44,6 +44,11 @@ variable "subnet_name" {
   type        = string
 }
 
+variable "subnet_cidr" {
+  description = "CIDR block for the OpenStack subnet"
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Name of the SSH keypair already registered in OpenStack"
   type        = string

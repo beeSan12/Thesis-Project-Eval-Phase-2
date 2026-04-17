@@ -118,16 +118,45 @@ resource "openstack_networking_subnet_v2" "subnet" {
 
 and ran apply again.
 
-```bash
-```
-
-```bash
-```
-
-
 **5:**
+
 ```bash
+╷
+│ Error: Reference to undeclared input variable
+│ 
+│   on main.tf line 69, in resource "openstack_networking_subnet_v2" "subnet":
+│   69:   cidr       = var.subnet_cidr
+│ 
+│ An input variable with the name "subnet_cidr" has not been declared. This variable can be declared with a variable "subnet_cidr" {} block.
+╵
 ```
+
+**6:**
+Next issue I ran into:
+
+```bash
+╷
+│ Error: Reference to undeclared input variable
+│ 
+│   on main.tf line 69, in resource "openstack_networking_subnet_v2" "subnet":
+│   69:   cidr       = var.subnet_cidr
+│ 
+│ An input variable with the name "subnet_cidr" has not been declared. This variable can be declared with a variable "subnet_cidr" {} block.
+╵
+```
+
+I was missing the cidr, so i searched and found in the documentations (https://registry.terraform.io/providers/terraform-provider-openstack/openstack/latest/docs/resources/networking_subnet_v2) that I should use it like this:
+
+```bash
+resource "openstack_networking_subnet_v2" "subnet_1" {
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = "192.168.199.0/24"
+}
+```
+
+so I added this to the variables and ran apply again.
+
+**7:**
 
 ```bash
 ```
