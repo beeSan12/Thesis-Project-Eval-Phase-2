@@ -302,12 +302,51 @@ resource "openstack_networking_floatingip_associate_v2" "fip_1" {
 
 so I added this aswell before tearing down terraform and building again. I also added this to the output to see if they are created or not along with the servers.
 
-```bash
-```
+**10:**
 
 ```bash
+╷
+│ Error: Unable to get ID of openstack_networking_floatingip_associate_v2 floating_ip 1.2.3.4: there are no openstack_networking_floatingip_v2 with 1.2.3.4 IP
+│ 
+│   with openstack_networking_floatingip_associate_v2.fip_1,
+│   on main.tf line 87, in resource "openstack_networking_floatingip_associate_v2" "fip_1":
+│   87: resource "openstack_networking_floatingip_associate_v2" "fip_1" {
+│ 
+╵
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % 
 ```
+
+Since I'm trying to create more than one server I need to update my configuations for the port and the web resources. Also the floating IP associate resource is hardcoded and unreachable. After checking with gpt I got the recommendation to use a variable for the webservers in the port resrource toghether _var.webservers_ instead of _var.router_name_. Also I needed to add security groups and fixed IP sections in the port so each webserver gets a port with the correct settings, like this:
 
 ```bash
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
 ```
 
+then I needed to add a floating ip resource, I only had the association. It should look like this according to the documentation
+
+```bash
+resource "openstack_networking_floatingip_v2" "floatip_1" {
+  pool       = data.openstack_networking_network_v2.ext_network.name
+  subnet_ids = data.openstack_networking_subnet_ids_v2.ext_subnets.ids
+}
+```
+
+But gpt suggested I used for each instead of subnet_ids.
+
+I  also needed to change the settings in the floating ip associate resource to for_each = var.webservers, since there are two being created and need one floating ip each. It needed to look something like this:
+
+```bash
+resource "openstack_networking_floatingip_associate_v2" "fip_1" {
+  for_each = var.webservers
+  floating_ip = openstack_networking_floatingip_v2.web_fip[each.key].address
+  port_id     = openstack_networking_port_v2.web_port[each.key].id
+}
+```
+
+I tried this and ran the commands again
+
+```bash
+
+```

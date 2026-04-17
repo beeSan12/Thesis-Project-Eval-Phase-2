@@ -81,12 +81,23 @@ resource "openstack_networking_router_interface_v2" "router_interface_1" {
 }
 
 resource "openstack_networking_port_v2" "port" {
+  for_each = var.webservers
   network_id = openstack_networking_network_v2.network.id
+
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
+}
+
+resource "openstack_networking_floatingip_v2" "web_fip" {
+  for_each = var.webservers
+  pool     = var.external_network_name
 }
 
 resource "openstack_networking_floatingip_associate_v2" "fip_1" {
-  floating_ip = "1.2.3.4"
-  port_id     = openstack_networking_port_v2.port.id
+  for_each = var.webservers
+  floating_ip = openstack_networking_floatingip_v2.web_fip[each.key].address
+  port_id     = openstack_networking_port_v2.port[each.key].id
 }
 
 resource "openstack_compute_instance_v2" "web" {

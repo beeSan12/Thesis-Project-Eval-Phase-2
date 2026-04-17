@@ -8,8 +8,9 @@ output "instance_ips" {
 }
 
 output "floating_ips" {
-  description = "Map of server name to assigned floating IP (if any)"
-  value       = { for k, v in openstack_compute_instance_v2.web : k => v.access_ip_v4 }
+  value = {
+    for k, v in openstack_networking_floatingip_v2.web_fip : k => v.address
+  }
 }
 
 output "inventory_file" {

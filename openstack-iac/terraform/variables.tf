@@ -39,6 +39,11 @@ variable "network_name" {
   type        = string
 }
 
+variable "external_network_name" {
+  description = "Name of the OpenStack external network for router gateway"
+  type        = string
+}
+
 variable "subnet_name" {
   description = "Name of the OpenStack subnet to use for instances"
   type        = string
