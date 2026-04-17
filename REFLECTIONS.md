@@ -159,10 +159,44 @@ so I added this to the variables and ran apply again.
 **7:**
 
 ```bash
+│ Error: Error creating OpenStack server: Request forbidden: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"forbidden": {"code": 403, "message": "Quota exceeded for ram: Requested 373760, but already used 2048 of 30720 ram"}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver2"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Request forbidden: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"forbidden": {"code": 403, "message": "Quota exceeded for ram: Requested 373760, but already used 2048 of 30720 ram"}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver1"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
 ```
 
+I needed to run destroy first! Then I ran init, plan and apply again.
+
 ```bash
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 37f02af7-f7bc-4915-a585-0bba40efa277 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver1"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Network 37f02af7-f7bc-4915-a585-0bba40efa277 requires a subnet in order to boot instances on."}}
+│ 
+│   with openstack_compute_instance_v2.web["webserver2"],
+│   on main.tf line 73, in resource "openstack_compute_instance_v2" "web":
+│   73: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
 ```
+
+After checking with GPT I found out that the subnet needs to be correctly connected to the network and instance. In the instance the network is referred to through name. But according to gpt it should be the networks ID. So it's better to use UUID instead. I updated this before destroying and applying.
 
 ```bash
 ```

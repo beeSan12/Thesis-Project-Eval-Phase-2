@@ -80,7 +80,7 @@ resource "openstack_compute_instance_v2" "web" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    name = var.network_name
+    uuid = openstack_networking_network_v2.network.id
   }
 
   metadata = {
