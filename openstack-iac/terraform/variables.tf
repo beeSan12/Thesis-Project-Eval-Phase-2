@@ -49,6 +49,16 @@ variable "subnet_cidr" {
   type        = string
 }
 
+variable "router_name" {
+  description = "Name of the OpenStack router to create"
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "ID of the OpenStack external network for router gateway"
+  type        = string
+}
+
 variable "keypair_name" {
   description = "Name of the SSH keypair already registered in OpenStack"
   type        = string

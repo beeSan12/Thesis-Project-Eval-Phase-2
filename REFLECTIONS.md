@@ -232,7 +232,82 @@ instance_ips = {
 inventory_file = "./../ansible/inventory.ini"
 ```
 
-I proceeded to continue with the next step in the instruction.
+**9:**
+
+I proceeded to continue with the next step in the instruction, which was running the playbook. I got this issue then:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook playbook.yml
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers with nginx] ***************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ********************************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.199.152 port 22: Operation timed out
+
+Task failed.
+
+<<< caused by >>>
+
+Failed to connect to the host via ssh: ssh: connect to host 192.168.199.152 port 22: Operation timed out
+
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.199.152 port 22: Operation timed out'
+  unreachable: true
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.199.141 port 22: Operation timed out
+
+Task failed.
+
+<<< caused by >>>
+
+Failed to connect to the host via ssh: ssh: connect to host 192.168.199.141 port 22: Operation timed out
+
+fatal: [webserver2]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: ssh: connect to host 192.168.199.141 port 22: Operation timed out'
+  unreachable: true
+
+PLAY RECAP ********************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
+```
+
+I asked gpt why this was not working and the answer was that I was lacking a router, floating ips and an external connection. Terraform had created servers in a private net, but since ansible was trying to reach it from my computer it didn't work. I found this in the documentation in registry.terraform
+
+```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "my_router"
+  external_network_id = "f67f0d72-0ddf-11e4-9d95-e1f29f417e2f"
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
+```
+
+I added this to the resources and used the public networks id on OpenStack as external_network_id. as for the missing floating ip i found this in the documentation:
+
+```bash
+resource "openstack_networking_port_v2" "port_1" {
+  network_id = "a5bbd213-e1d3-49b6-aed1-9df60ea94b9a"
+}
+
+resource "openstack_networking_floatingip_associate_v2" "fip_1" {
+  floating_ip = "1.2.3.4"
+  port_id     = openstack_networking_port_v2.port_1.id
+}
+```
+
+so I added this aswell before tearing down terraform and building again. I also added this to the output to see if they are created or not along with the servers.
 
 ```bash
 ```
+
+```bash
+```
+
+```bash
+```
+
