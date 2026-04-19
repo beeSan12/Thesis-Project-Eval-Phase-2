@@ -84,6 +84,10 @@ resource "openstack_networking_port_v2" "port" {
   for_each = var.webservers
   network_id = openstack_networking_network_v2.network.id
 
+  security_group_ids = [
+    openstack_networking_secgroup_v2.web_sg.id
+  ]
+
   fixed_ip {
     subnet_id = openstack_networking_subnet_v2.subnet.id
   }
@@ -107,8 +111,7 @@ resource "openstack_compute_instance_v2" "web" {
   image_name      = var.image_name
   flavor_name     = var.flavor_name
   key_pair        = var.keypair_name
-  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
-
+  
   network {
     port = openstack_networking_port_v2.port[each.key].id
   }

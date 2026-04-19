@@ -379,3 +379,27 @@ servers = { for k, v in openstack_compute_instance_v2.web : k => v.access_ip_v4 
 ```
 
 and ran terraform destroy before trying to build again.
+
+I got this output:
+
+```bash
+Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+floating_ips = {
+  "webserver1" = "194.47.170.81"
+  "webserver2" = "194.47.170.32"
+}
+instance_ips = {
+  "webserver1" = "192.168.199.161"
+  "webserver2" = "192.168.199.158"
+}
+inventory_file = "./../ansible/inventory.ini"
+```
+
+I then proceeded with running the ansible playbook.
+
+**12:**
+
+I got the same issue when running the playbook. Apperantly I was missing secuity group ids in the port resource. So i added it and also removed it from the web instance resource. I then tried destroy and apply again.
