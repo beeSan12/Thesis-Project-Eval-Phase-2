@@ -110,7 +110,7 @@ resource "openstack_compute_instance_v2" "web" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.port[each.key].id
   }
 
   metadata = {
@@ -127,7 +127,7 @@ resource "local_file" "ansible_inventory" {
   file_permission = "0644"
 
   content = templatefile("${path.module}/templates/inventory.tpl", {
-    servers          = { for k, v in openstack_compute_instance_v2.web : k => v.access_ip_v4 }
+    servers          = { for k, v in openstack_networking_floatingip_v2.web_fip : k => v.address }
     ssh_user         = var.ssh_user
     ssh_key_path     = var.ssh_private_key_path
     server_content   = { for k, v in var.webservers : k => v.content }

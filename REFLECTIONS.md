@@ -345,8 +345,37 @@ resource "openstack_networking_floatingip_associate_v2" "fip_1" {
 }
 ```
 
-I tried this and ran the commands again
+I tried this and ran the commands again. The output looked like this:
 
 ```bash
+Apply complete! Resources: 6 added, 0 changed, 1 destroyed.
 
+Outputs:
+
+floating_ips = {
+  "webserver1" = "194.47.170.95"
+  "webserver2" = "194.47.171.115"
+}
+instance_ips = {
+  "webserver1" = "192.168.199.220"
+  "webserver2" = "192.168.199.155"
+}
+inventory_file = "./../ansible/inventory.ini"
 ```
+I proceeded with the next steps in the instructions.
+
+**11:**
+
+I ran in to the same problem, the playbook couldn't be run since it couldn't connect with SSH. So I asked gpt. It said that my VM should use the port instead of the network ID to connect it to the floating IP. So I updated the web resource. Also I needed to change my resource that generates the ansbible inventory file to use the floating IPs instead of the web instance. I changed this:
+
+```bash
+servers          = { for k, v in openstack_networking_floatingip_v2.web_fip : k => v.address }
+```
+
+to this:
+
+```bash
+servers = { for k, v in openstack_compute_instance_v2.web : k => v.access_ip_v4 }
+```
+
+and ran terraform destroy before trying to build again.
