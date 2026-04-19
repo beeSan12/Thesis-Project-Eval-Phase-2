@@ -403,3 +403,115 @@ I then proceeded with running the ansible playbook.
 **12:**
 
 I got the same issue when running the playbook. Apperantly I was missing secuity group ids in the port resource. So i added it and also removed it from the web instance resource. I then tried destroy and apply again.
+
+I got this output:
+
+```bash
+Apply complete! Resources: 16 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+floating_ips = {
+  "webserver1" = "194.47.171.218"
+  "webserver2" = "194.47.171.49"
+}
+instance_ips = {
+  "webserver1" = "192.168.199.30"
+  "webserver2" = "192.168.199.187"
+}
+inventory_file = "./../ansible/inventory.ini"
+```
+
+**13:**
+
+```bash
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers with nginx] *******************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.218 port 22: Connection refused
+
+Task failed.
+
+<<< caused by >>>
+
+Failed to connect to the host via ssh: ssh: connect to host 194.47.171.218 port 22: Connection refused
+
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.218 port 22: Connection refused'
+  unreachable: true
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver2]
+
+TASK [Update apt cache] ***********************************************************************************************************************************************************************************************************
+changed: [webserver2]
+
+TASK [Install nginx] **************************************************************************************************************************************************************************************************************
+changed: [webserver2]
+
+TASK [Deploy nginx site configuration (listen on port 80)] ************************************************************************************************************************************************************************
+changed: [webserver2]
+
+TASK [Deploy index.html identifying this server] **********************************************************************************************************************************************************************************
+changed: [webserver2]
+
+TASK [Ensure nginx is enabled and running] ****************************************************************************************************************************************************************************************
+ok: [webserver2]
+
+RUNNING HANDLER [Reload nginx] ****************************************************************************************************************************************************************************************************
+changed: [webserver2]
+
+PLAY RECAP ************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=7    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+```
+
+I tried logging in to the server using my private key and the webserver1s floating ip. I added the fingerprint and i got in. Then I proceeded to do the same thing with the other servers floating ip before running the playbook again.
+
+The output:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook playbook.yml              
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers with nginx] *******************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver2]
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver1]
+
+TASK [Update apt cache] ***********************************************************************************************************************************************************************************************************
+ok: [webserver2]
+changed: [webserver1]
+
+TASK [Install nginx] **************************************************************************************************************************************************************************************************************
+ok: [webserver2]
+changed: [webserver1]
+
+TASK [Deploy nginx site configuration (listen on port 80)] ************************************************************************************************************************************************************************
+ok: [webserver2]
+changed: [webserver1]
+
+TASK [Deploy index.html identifying this server] **********************************************************************************************************************************************************************************
+ok: [webserver2]
+changed: [webserver1]
+
+TASK [Ensure nginx is enabled and running] ****************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+RUNNING HANDLER [Reload nginx] ****************************************************************************************************************************************************************************************************
+changed: [webserver1]
+
+PLAY RECAP ************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=7    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=6    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+```
+
+Both IPs are reachable on the browser!
