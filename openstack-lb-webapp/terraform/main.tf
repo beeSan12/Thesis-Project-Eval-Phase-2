@@ -7,6 +7,14 @@ provider "openstack" {
 
 data "openstack_networking_network_v2" "private" {
   name = var.private_network_name
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = "192.168.199.0/24"
+  ip_version = 4
 }
 
 data "openstack_networking_network_v2" "external" {
@@ -14,7 +22,7 @@ data "openstack_networking_network_v2" "external" {
 }
 
 resource "openstack_networking_secgroup_v2" "web_sg" {
-  name        = "web-sg"
+  name        = var.web_sg_name
   description = "Security group for web servers"
 }
 
@@ -39,7 +47,7 @@ resource "openstack_networking_secgroup_rule_v2" "web_http_internal_ingress" {
 }
 
 resource "openstack_networking_secgroup_v2" "lb_sg" {
-  name        = "lb-sg"
+  name        = var.lb_sg_name
   description = "Security group for load balancer"
 }
 
@@ -63,6 +71,18 @@ resource "openstack_networking_secgroup_rule_v2" "lb_http_ingress" {
   security_group_id = openstack_networking_secgroup_v2.lb_sg.id
 }
 
+resource "openstack_networking_port_v2" "port" {
+  name               = var.port_name
+  network_id         = openstack_networking_network_v2.network_1.id
+  admin_state_up     = "true"
+  security_group_ids = [openstack_networking_secgroup_v2.secgroup_1.id]
+
+  fixed_ip {
+    subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+    ip_address = "192.168.199.10"
+  }
+}
+
 resource "openstack_compute_instance_v2" "web1" {
   name            = var.instance_names.web1
   image_name      = var.image_name
@@ -71,7 +91,7 @@ resource "openstack_compute_instance_v2" "web1" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private.id
+    port = openstack_networking_port_v2.port.id
   }
 }
 

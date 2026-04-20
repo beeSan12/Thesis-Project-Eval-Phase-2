@@ -1,0 +1,21 @@
+auth_url                      = "https://openstack.example.com:5000/v3"
+application_credential_id     = "REPLACE_ME"
+application_credential_secret = "REPLACE_ME"
+region                        = "RegionOne"
+
+image_name            = "Ubuntu server 24.04.3 autoupgrade"
+flavor_name           = "c1-r1-d10"
+keypair_name          = "bs222eh-keypair"
+private_network_name  = "private-net-gpt-raw"
+subnet_name           = "subnet-gpt-raw"
+private_subnet_cidr   = "10.0.1.0/24"
+external_network_name = "public"
+ssh_allowed_cidr      = "203.0.113.10/32"
+web_sg_name           = "sg-gpt-raw"
+lb_sg_name            = "lg_sg_gpt_raw"
+port_name             = "port-gpt-raw"
+
+ssh_private_key_path = "~/.ssh/keyfile"
+
+web_http_port = 80
+lb_http_port  = 8082

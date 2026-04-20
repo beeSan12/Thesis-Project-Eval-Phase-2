@@ -26,6 +26,16 @@ variable "image_name" {
   type        = string
 }
 
+variable "web_sg_name" {
+  description = "Name of the security group for web servers"
+  type        = string
+}
+
+variable "lb_sg_name" {
+  description = "Name of the security group for load balancer"
+  type        = string
+}
+
 variable "flavor_name" {
   description = "Flavor to use for all instances"
   type        = string
@@ -38,6 +48,16 @@ variable "keypair_name" {
 
 variable "private_network_name" {
   description = "Private network name"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the subnet to create"
+  type        = string
+}
+
+variable "port_name" {
+  description = "Name of the port to create for load balancer"
   type        = string
 }
 
