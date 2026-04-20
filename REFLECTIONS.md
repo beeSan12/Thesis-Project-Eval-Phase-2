@@ -146,7 +146,21 @@ resource "openstack_networking_router_interface_v2" "router_interface_1" {
 }
 ```
 
-So I used it as a base and updated it to align with my variables. Then I ran _terraform destroy_ and apply again.
+So I used it as a base and updated it to align with my variables. Then I ran _terraform destroy_ and apply again. I got this output:
+
+```bash
+Apply complete! Resources: 18 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+load_balancer_url = "http://194.47.171.230:8082"
+loadbalancer_private_ip = "192.168.199.215"
+loadbalancer_public_ip = "194.47.171.230"
+webserver1_private_ip = "192.168.199.10"
+webserver2_private_ip = "192.168.199.97"
+```
+
+I proceeded with following the next steps in the instructions.
 
 **3:**
 
