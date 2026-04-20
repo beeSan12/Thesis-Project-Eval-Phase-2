@@ -73,6 +73,30 @@ locals {
   ])
 }
 
+resource "openstack_networking_network_v2" "network" {
+  name           = var.network_name
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.network.id
+  cidr       = "192.168.199.0/24"
+  ip_version = 4
+}
+
+resource "openstack_networking_port_v2" "port" {
+  name               = var.port_name
+  network_id         = openstack_networking_network_v2.network.id
+  admin_state_up     = "true"
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
+  fixed_ip {
+    subnet_id  = openstack_networking_subnet_v2.subnet.id
+    ip_address = "192.168.199.10"
+  }
+}
+
 # =================================================================
 # SECURITY GROUP
 # =================================================================
@@ -180,7 +204,7 @@ resource "openstack_compute_instance_v2" "webserver" {
 
   # Attach the instance to the specified network.
   network {
-    uuid = var.network_id
+    uuid = openstack_networking_network_v2.network.id
   }
 
   # Metadata (tags) for governance, cost tracking, and automation.

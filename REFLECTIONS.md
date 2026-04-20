@@ -54,11 +54,80 @@ I then ran plan again and apply.
 ╵
 ```
 
-The _m1.small_ flavor does not exist so I checked the list running _openstack flavor list_ to choose a working flavor. I chose randomly (c1-r4-d40) and ran the commands again.
+The _m1.small_ flavor does not exist so I checked the list running _openstack flavor list_ to choose a working flavor. I chose randomly (c1-r1-d10) and ran the commands again.
 
 ```bash
-
+╷
+│ Error: Error waiting for instance (4466ece5-d4dd-4851-90a0-df10d3671edd) to become ready: unexpected state 'ERROR', wanted target 'ACTIVE'. last error: %!s(<nil>)
+│ 
+│   with openstack_compute_instance_v2.webserver["webserver1"],
+│   on main.tf line 172, in resource "openstack_compute_instance_v2" "webserver":
+│  172: resource "openstack_compute_instance_v2" "webserver" {
+│ 
+╵
+╷
+│ Error: Error waiting for instance (2623477c-a443-4bb7-83f7-933dc59257ed) to become ready: unexpected state 'ERROR', wanted target 'ACTIVE'. last error: %!s(<nil>)
+│ 
+│   with openstack_compute_instance_v2.webserver["webserver2"],
+│   on main.tf line 172, in resource "openstack_compute_instance_v2" "webserver":
+│  172: resource "openstack_compute_instance_v2" "webserver" {
+│ 
+╵
 ```
+
+I kept getting the same error. So I checked the network ids as gpt suggested with _openstack network show <the networks id>_ and got that the network was external. Therefore it keeps on failing. So I needed to create a private network, a subnet, a router and a router interface to connect the subnet. I checked the documentation on _registry.openstack.io_ which looked like this:
+
+```bash
+resource "openstack_networking_network_v2" "network_1" {
+  name           = "network_1"
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet_1" {
+  name       = "subnet_1"
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = "192.168.199.0/24"
+  ip_version = 4
+}
+
+resource "openstack_networking_secgroup_v2" "secgroup_1" {
+  name        = "secgroup_1"
+  description = "a security group"
+}
+
+resource "openstack_networking_secgroup_rule_v2" "secgroup_rule_1" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.secgroup_1.id
+}
+
+resource "openstack_networking_port_v2" "port_1" {
+  name               = "port_1"
+  network_id         = openstack_networking_network_v2.network_1.id
+  admin_state_up     = "true"
+  security_group_ids = [openstack_networking_secgroup_v2.secgroup_1.id]
+
+  fixed_ip {
+    subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+    ip_address = "192.168.199.10"
+  }
+}
+
+resource "openstack_compute_instance_v2" "instance_1" {
+  name            = "instance_1"
+  security_groups = [openstack_networking_secgroup_v2.secgroup_1.name]
+
+  network {
+    port = openstack_networking_port_v2.port_1.id
+  }
+}
+```
+
+So I used it as a guide and started working. I only used the network, subnet and router as base since I already had security groups and instance resources. I updated the uuid in the webserver instance since I don't know the private networks id before creating it, so instead I referred to the instance created before __uuid = openstack_networking_network_v2.network.id__. The I ran destroy and tried buiding again.
 
 **3:**
 

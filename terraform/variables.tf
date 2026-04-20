@@ -17,6 +17,31 @@
 # ============================================================
 
 # -----------------------------------------------------------------
+# Network Configuration
+# -
+
+variable "network_name" {
+  description = "Name of the OpenStack network to attach instances to"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the subnet to attach instances to"
+  type        = string
+}
+
+variable "port_name" {
+  description = "Name of the port to attach instances to (optional)"
+  type        = string
+  default     = null
+}
+
+variable "router_name" {
+  description = "Name of the router to connect the subnet to"
+  type        = string
+}
+
+# -----------------------------------------------------------------
 # Instance Configuration
 # -----------------------------------------------------------------
 
