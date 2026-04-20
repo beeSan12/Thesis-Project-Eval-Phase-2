@@ -131,11 +131,40 @@ So I used it as a guide and started working. I only used the network, subnet and
 
 **3:**
 
-```bash
-```
+Next error:
 
 ```bash
+ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/04b36e2e-4077-450f-8cb2-4d6c9f1dbd54/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.170.31 to fixed IP 192.168.199.47 for instance 04b36e2e-4077-450f-8cb2-4d6c9f1dbd54. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet 74fb8933-46f3-4627-9f42-198c08e540a9.  Therefore, cannot associate Port c2c9b4f9-9414-474b-948b-e3b42e27ccab with a Floating IP.\nNeutron server returns request_ids: ['req-c391292e-de09-4fb4-aa4c-1ff47ebfc658']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.fip_assoc["webserver2"],
+│   on main.tf line 233, in resource "openstack_compute_floatingip_associate_v2" "fip_assoc":
+│  233: resource "openstack_compute_floatingip_associate_v2" "fip_assoc" {
+│ 
+╵
+╷
+│ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/c119a17e-33a0-4149-822d-5083108f2610/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.170.85 to fixed IP 192.168.199.98 for instance c119a17e-33a0-4149-822d-5083108f2610. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet 74fb8933-46f3-4627-9f42-198c08e540a9.  Therefore, cannot associate Port c3a99f49-17de-419b-bcfd-3e401c1f64c9 with a Floating IP.\nNeutron server returns request_ids: ['req-5b394351-bd02-4e3c-b06c-65a6317b188e']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.fip_assoc["webserver1"],
+│   on main.tf line 233, in resource "openstack_compute_floatingip_associate_v2" "fip_assoc":
+│  233: resource "openstack_compute_floatingip_associate_v2" "fip_assoc" {
+│ 
 ```
+
+I was still missing a router to connect to the external network for the floating ips. The documentation said to use:
+
+```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "my_router"
+  external_network_id = "f67f0d72-0ddf-11e4-9d95-e1f29f417e2f"
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+} 
+```
+
+So I added this before trying again.
 
 **4:**
 
