@@ -1,0 +1,41 @@
+---
+- name: Install nginx
+  apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Deploy nginx site config for web server
+  template:
+    src: nginx-web.conf.j2
+    dest: /etc/nginx/sites-available/default
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Deploy distinct index page
+  template:
+    src: index.html.j2
+    dest: /var/www/html/index.html
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Ensure nginx is enabled and started
+  service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Flush handlers
+  meta: flush_handlers
+
+- name: Define nginx restart handler
+  blockinfile:
+    path: /tmp/ansible-handler-placeholder
+    create: true
+    block: ""
+  changed_when: false
+  notify: Restart nginx

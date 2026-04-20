@@ -1,0 +1,17 @@
+auth_url                      = "https://openstack.example.com:5000/v3"
+application_credential_id     = "REPLACE_ME"
+application_credential_secret = "REPLACE_ME"
+region                        = "RegionOne"
+
+image_name            = "Ubuntu-22.04"
+flavor_name           = "m1.small"
+keypair_name          = "my-key"
+private_network_name  = "private-net"
+private_subnet_cidr   = "10.0.1.0/24"
+external_network_name = "public"
+ssh_allowed_cidr      = "203.0.113.10/32"
+
+ssh_private_key_path = "~/.ssh/my-key.pem"
+
+web_http_port = 80
+lb_http_port  = 8082

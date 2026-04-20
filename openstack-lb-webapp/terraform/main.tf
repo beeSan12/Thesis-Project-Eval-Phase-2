@@ -1,0 +1,145 @@
+provider "openstack" {
+  auth_url                      = var.auth_url
+  application_credential_id     = var.application_credential_id
+  application_credential_secret = var.application_credential_secret
+  region                        = var.region
+}
+
+data "openstack_networking_network_v2" "private" {
+  name = var.private_network_name
+}
+
+data "openstack_networking_network_v2" "external" {
+  name = var.external_network_name
+}
+
+resource "openstack_networking_secgroup_v2" "web_sg" {
+  name        = "web-sg"
+  description = "Security group for web servers"
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_http_internal_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = var.web_http_port
+  port_range_max    = var.web_http_port
+  remote_ip_prefix  = var.private_subnet_cidr
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_v2" "lb_sg" {
+  name        = "lb-sg"
+  description = "Security group for load balancer"
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_ssh_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_http_ingress" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = var.lb_http_port
+  port_range_max    = var.lb_http_port
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_compute_instance_v2" "web1" {
+  name            = var.instance_names.web1
+  image_name      = var.image_name
+  flavor_name     = var.flavor_name
+  key_pair        = var.keypair_name
+  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
+
+  network {
+    uuid = data.openstack_networking_network_v2.private.id
+  }
+}
+
+resource "openstack_compute_instance_v2" "web2" {
+  name            = var.instance_names.web2
+  image_name      = var.image_name
+  flavor_name     = var.flavor_name
+  key_pair        = var.keypair_name
+  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
+
+  network {
+    uuid = data.openstack_networking_network_v2.private.id
+  }
+}
+
+resource "openstack_compute_instance_v2" "lb" {
+  name            = var.instance_names.lb
+  image_name      = var.image_name
+  flavor_name     = var.flavor_name
+  key_pair        = var.keypair_name
+  security_groups = [openstack_networking_secgroup_v2.lb_sg.name]
+
+  network {
+    uuid = data.openstack_networking_network_v2.private.id
+  }
+}
+
+resource "openstack_networking_floatingip_v2" "lb_fip" {
+  pool = var.external_network_name
+}
+
+resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
+  floating_ip = openstack_networking_floatingip_v2.lb_fip.address
+  instance_id = openstack_compute_instance_v2.lb.id
+}
+
+locals {
+  web1_private_ip = openstack_compute_instance_v2.web1.network[0].fixed_ip_v4
+  web2_private_ip = openstack_compute_instance_v2.web2.network[0].fixed_ip_v4
+  lb_private_ip   = openstack_compute_instance_v2.lb.network[0].fixed_ip_v4
+  lb_public_ip    = openstack_networking_floatingip_v2.lb_fip.address
+}
+
+resource "local_file" "ansible_inventory" {
+  filename = "${path.module}/../ansible/inventory.ini"
+  content  = <<-EOT
+[webservers]
+${var.instance_names.web1} ansible_host=${local.web1_private_ip} ansible_user=ubuntu
+${var.instance_names.web2} ansible_host=${local.web2_private_ip} ansible_user=ubuntu
+
+[loadbalancer]
+${var.instance_names.lb} ansible_host=${local.lb_public_ip} ansible_user=ubuntu
+
+[all:vars]
+ansible_ssh_private_key_file=${var.ssh_private_key_path}
+ansible_ssh_common_args='-o ProxyCommand="ssh -W %h:%p -i ${var.ssh_private_key_path} -o StrictHostKeyChecking=no ubuntu@${local.lb_public_ip}" -o StrictHostKeyChecking=no'
+web1_private_ip=${local.web1_private_ip}
+web2_private_ip=${local.web2_private_ip}
+EOT
+}
+
+resource "local_file" "ansible_group_vars" {
+  filename = "${path.module}/../ansible/group_vars/all.yml"
+  content  = <<-EOT
+web_http_port: ${var.web_http_port}
+lb_http_port: ${var.lb_http_port}
+upstream_servers:
+  - { name: "${var.instance_names.web1}", ip: "${local.web1_private_ip}", port: ${var.web_http_port} }
+  - { name: "${var.instance_names.web2}", ip: "${local.web2_private_ip}", port: ${var.web_http_port} }
+EOT
+}
