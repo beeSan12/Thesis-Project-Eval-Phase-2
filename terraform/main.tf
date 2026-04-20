@@ -28,10 +28,10 @@ locals {
   # Consistent tagging is a governance best practice that helps
   # with cost tracking, ownership, and automated policy enforcement.
   common_tags = {
-    environment  = var.environment
-    owner        = var.owner
-    project      = var.project_name
-    managed_by   = "terraform"    # Signals to humans: don't edit manually!
+    environment = var.environment
+    owner       = var.owner
+    project     = var.project_name
+    managed_by  = "terraform" # Signals to humans: don't edit manually!
   }
 
   # We define ingress rules as a map so we can iterate over them

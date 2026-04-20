@@ -36,9 +36,28 @@ I then ran plan again and apply.
 **2:**
 
 ```bash
+╷
+│ Error: Unable to find flavor with name m1.small
+│ 
+│   with openstack_compute_instance_v2.webserver["webserver1"],
+│   on main.tf line 172, in resource "openstack_compute_instance_v2" "webserver":
+│  172: resource "openstack_compute_instance_v2" "webserver" {
+│ 
+╵
+╷
+│ Error: Unable to find flavor with name m1.small
+│ 
+│   with openstack_compute_instance_v2.webserver["webserver2"],
+│   on main.tf line 172, in resource "openstack_compute_instance_v2" "webserver":
+│  172: resource "openstack_compute_instance_v2" "webserver" {
+│ 
+╵
 ```
 
+The _m1.small_ flavor does not exist so I checked the list running _openstack flavor list_ to choose a working flavor. I chose randomly (c1-r4-d40) and ran the commands again.
+
 ```bash
+
 ```
 
 **3:**

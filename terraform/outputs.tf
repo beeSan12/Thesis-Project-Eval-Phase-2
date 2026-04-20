@@ -43,8 +43,8 @@ output "next_steps" {
        ansible-playbook -i inventory.ini playbook.yml
 
     3. Verify with curl:
-       %{ for key, ws in var.webservers ~}
+       %{for key, ws in var.webservers~}
     curl http://${openstack_networking_floatingip_v2.fip[key].address}
-       %{ endfor ~}
+       %{endfor~}
   EOT
 }
