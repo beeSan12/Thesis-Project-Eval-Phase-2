@@ -209,14 +209,61 @@ webserver_ips = {
 }
 ```
 
-```bash
-```
-
 **5:**
 
+I did this step of the instructions:
+
 ```bash
+# Verify SSH connectivity
+ansible webservers -m ping --private-key=~/.ssh/your_key
 ```
 
+and got:
+
+```bash
+ERROR: Error reading config file (/Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/ansible.cfg): While reading from '<string>' [line 21]: section 'defaults' already exists
+
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/config/manager.py", line 438, in _parse_config_file
+    self._parsers[cfile].read_string(cfg_text)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 763, in read_string
+    self.read_file(sfile, source)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 758, in read_file
+    self._read(f, source)
+    ~~~~~~~~~~^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 1052, in _read
+    ParsingError._raise_all(self._read_inner(fp, fpname))
+                            ~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 1081, in _read_inner
+    self._handle_rest(st, line, fpname)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 1107, in _handle_rest
+    self._handle_header(st, mo.group('header'), fpname) if mo else self._handle_option(st, line, fpname)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.13/3.13.7/Frameworks/Python.framework/Versions/3.13/lib/python3.13/configparser.py", line 1113, in _handle_header
+    raise DuplicateSectionError(st.sectname, fpname,
+                                st.lineno)
+configparser.DuplicateSectionError: While reading from '<string>' [line 21]: section 'defaults' already exists
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/cli/__init__.py", line 91, in <module>
+    from ansible import constants as C
+  File "/opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/constants.py", line 18, in <module>
+    config = ConfigManager()
+  File "/opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/config/manager.py", line 355, in __init__
+    self._parse_config_file()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/config/manager.py", line 440, in _parse_config_file
+    raise AnsibleOptionsError("Error reading config file (%s): %s" % (cfile, to_native(e)))
+ansible.errors.AnsibleOptionsError: Error reading config file (/Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/ansible.cfg): While reading from '<string>' [line 21]: section 'defaults' already exists
+
+```
+
+Apperently the generated _ansible.cfg_ file declarated _default_ twice, so I removed the second one and tried with the ansible steps again.
 
 **6:**
 
