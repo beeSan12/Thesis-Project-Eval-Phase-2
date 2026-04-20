@@ -441,30 +441,67 @@ webserver1 | SUCCESS => {
 Next step was running the playbook. I got this output:
 
 ```bash
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers with nginx] **************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *******************************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver1]
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver2]
+
+TASK [Wait for SSH to become available] **************************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Update apt cache (Debian/Ubuntu)] **************************************************************************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+TASK [Install nginx (Debian/Ubuntu)] *****************************************************************************************************************************************************************************************************************************
+changed: [webserver2]
+changed: [webserver1]
+
+TASK [Install EPEL repository (RedHat/CentOS)] *******************************************************************************************************************************************************************************************************************
+skipping: [webserver1]
+skipping: [webserver2]
+
+TASK [Install nginx (RedHat/CentOS)] *****************************************************************************************************************************************************************************************************************************
+skipping: [webserver1]
+skipping: [webserver2]
+
+TASK [Ensure default nginx site is enabled (Debian/Ubuntu)] ******************************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Deploy custom index.html] **********************************************************************************************************************************************************************************************************************************
+changed: [webserver2]
+changed: [webserver1]
+
+TASK [Ensure nginx is started and enabled at boot] ***************************************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Verify nginx is responding on port 80] *********************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Confirm correct content is served] *************************************************************************************************************************************************************************************************************************
+ok: [webserver2] => changed=false 
+  msg: ✅ webserver2 is serving the correct content
+ok: [webserver1] => changed=false 
+  msg: ✅ webserver1 is serving the correct content
+
+RUNNING HANDLER [Reload nginx] ***********************************************************************************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+PLAY RECAP *******************************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=10   changed=4    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+webserver2                 : ok=10   changed=4    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+
 ```
 
-
-**8:**
-
-```bash
-
-```
-
-```bash
-```
-
-**9:**
-
-```bash
-```
-
-```bash
-```
-
-**10:**
-
-```bash
-```
-
-```bash
-```
+Next step was trying the ips on the browser. They both worked!
