@@ -3,7 +3,6 @@
 # DO NOT EDIT MANUALLY — changes will be overwritten on the
 # next `terraform apply`.
 #
-# Generated at: ${timestamp()}
 # ==========================================================
 
 [webservers]

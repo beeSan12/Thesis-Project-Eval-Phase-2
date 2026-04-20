@@ -355,14 +355,99 @@ retry_files_enabled = False
 **7:**
 
 ```bash
+│ Error: Error in function call
+│ 
+│   on main.tf line 266, in resource "local_file" "ansible_inventory":
+│  266:   content = templatefile("${path.module}/templates/inventory.tpl", {
+│  267:     webservers = {
+│  268:       for key, ws in var.webservers : key => {
+│  269:         ansible_host = openstack_networking_floatingip_v2.fip[key].address
+│  270:         hostname     = ws.name
+│  271:       }
+│  272:     }
+│  273:     ssh_user = var.ssh_user
+│  274:   })
+│     ├────────────────
+│     │ while calling templatefile(path, vars)
+│     │ openstack_networking_floatingip_v2.fip is object with 2 attributes
+│     │ path.module is "."
+│     │ var.ssh_user is "ubuntu"
+│     │ var.webservers is map of object with 2 elements
+│ 
+│ Call to function "templatefile" failed: function returned an inconsistent result.
+╵
 ```
+
+I removed the _# Generated at: ${timestamp()}_ from the inventory template in terraform since plan and apply timestamps can differ and results in inconsistency. I ran apply again:
+
+```bash
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventory_file = "./../ansible/inventory.ini"
+next_steps = <<EOT
+
+✅ Infrastructure provisioned! Next steps:
+
+1. Test SSH connectivity:
+   cd ../ansible && ansible -i inventory.ini webservers -m ping
+
+2. Run the Ansible playbook:
+   ansible-playbook -i inventory.ini playbook.yml
+
+3. Verify with curl:
+       curl http://194.47.170.113
+       curl http://194.47.171.196
+   
+EOT
+security_group_id = "65656c50-80a4-47fc-a7f6-2f7a1a863247"
+security_group_name = "bs222eh-2dv013-ht25-dev-web-sg"
+webserver_ips = {
+  "webserver1" = "194.47.170.113"
+  "webserver2" = "194.47.171.196"
+}
+```
+
+After the apply worked, I ran this according to the instructions:
+
+```bash
+# Verify SSH connectivity
+ansible webservers -m ping --private-key=~/.ssh/your_key
+```
+
+and got this output:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible webservers -m ping --private-key=~/.ssh/your_key
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+Next step was running the playbook. I got this output:
 
 ```bash
 ```
+
 
 **8:**
 
 ```bash
+
 ```
 
 ```bash
