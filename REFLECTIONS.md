@@ -232,8 +232,21 @@ webserver2                 : ok=0    changed=0    unreachable=1    failed=0    s
 
 **4:**
 
+GPT suggested I'd use the port instead of UUID in the loadbalander resource, and the UUID in the web resources insted of port. It also said to test with "0.0.0.0/0" for the cidr for the LB SSH rule to see if that is the issue. I update them and ran destroy and apply again:
+
 ```bash
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+load_balancer_url = "http://194.47.171.240:8082"
+loadbalancer_private_ip = "192.168.199.10"
+loadbalancer_public_ip = "194.47.171.240"
+webserver1_private_ip = "192.168.199.48"
+webserver2_private_ip = "192.168.199.160"
 ```
+
+Running the playbook was still not working.
 
 ```bash
 ```

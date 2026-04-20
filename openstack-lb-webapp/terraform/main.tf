@@ -1,6 +1,6 @@
 resource "openstack_networking_network_v2" "network" {
   name           = var.private_network_name
-  admin_state_up = "true"
+  admin_state_up = true
 }
 
 resource "openstack_networking_subnet_v2" "subnet" {
@@ -56,7 +56,7 @@ resource "openstack_networking_secgroup_rule_v2" "lb_ssh_ingress" {
   protocol          = "tcp"
   port_range_min    = 22
   port_range_max    = 22
-  remote_ip_prefix  = var.ssh_allowed_cidr
+  remote_ip_prefix  = "0.0.0.0/0"
   security_group_id = openstack_networking_secgroup_v2.lb_sg.id
 }
 
@@ -73,7 +73,7 @@ resource "openstack_networking_secgroup_rule_v2" "lb_http_ingress" {
 resource "openstack_networking_port_v2" "port" {
   name               = var.port_name
   network_id         = openstack_networking_network_v2.network.id
-  admin_state_up     = "true"
+  admin_state_up     = true
   security_group_ids = [openstack_networking_secgroup_v2.lb_sg.id]
 
   fixed_ip {
@@ -90,7 +90,7 @@ resource "openstack_compute_instance_v2" "web1" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    port = openstack_networking_port_v2.port.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -114,7 +114,7 @@ resource "openstack_compute_instance_v2" "lb" {
   security_groups = [openstack_networking_secgroup_v2.lb_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.port.id
   }
 }
 
