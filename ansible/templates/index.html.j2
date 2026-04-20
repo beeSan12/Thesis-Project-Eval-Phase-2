@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ server_name }}</title>
+  </head>
+  <body>
+    <!--
+    This HTML file is rendered by Ansible's `template` module.
+    The variable {{ server_name }} is set per-host in the
+    Terraform-generated inventory file, so each server gets
+    unique content.
+  -->
+    <h1>Hello from {{ server_name }}!</h1>
+    <p>This page is served by <strong>{{ server_name }}</strong>.</p>
+    <p><small>Managed by Ansible &amp; Terraform</small></p>
+  </body>
+</html>

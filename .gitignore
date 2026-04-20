@@ -1,0 +1,36 @@
+# ============================================================
+# .gitignore — Prevents sensitive and generated files from
+# being accidentally committed to version control.
+#
+# WHY THIS MATTERS:
+# One of the most critical IaC best practices is keeping
+# secrets out of version control. Terraform state files and
+# variable files often contain passwords, API keys, and
+# infrastructure details an attacker could exploit.
+# ============================================================
+
+# Terraform sensitive files
+# terraform.tfvars often contains credentials — NEVER commit it
+terraform/terraform.tfvars
+
+# Terraform state files contain the full state of your infra,
+# including any sensitive outputs or resource attributes.
+# In production, use a remote backend instead of local state.
+terraform/*.tfstate
+terraform/*.tfstate.backup
+
+# Terraform working directories (downloaded providers, modules)
+terraform/.terraform/
+
+# Terraform plan files (may contain sensitive values)
+terraform/*.tfplan
+terraform/tfplan
+
+# Generated Ansible inventory (contains IP addresses;
+# regenerated on every `terraform apply`)
+ansible/inventory.ini
+
+# SSH private keys — NEVER store in version control
+*.pem
+*.key
+id_rsa

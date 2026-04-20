@@ -1,0 +1,165 @@
+# ============================================================
+# playbook.yml — Install and configure nginx on web servers
+#
+# WHAT IS A PLAYBOOK?
+# An Ansible playbook is a YAML file that describes the desired
+# state of your servers. Ansible connects to each host via SSH
+# and ensures reality matches what you've described. If a task
+# is already in the desired state, Ansible skips it (this is
+# called "idempotency" — running the playbook twice produces
+# the same result).
+#
+# USAGE:
+#   ansible-playbook -i inventory.ini playbook.yml
+# ============================================================
+
+- name: Configure web servers with nginx
+  # "hosts: webservers" means this play targets every host in
+  # the [webservers] group from our inventory file.
+  hosts: webservers
+
+  # "become: true" tells Ansible to use sudo, because installing
+  # packages and writing to /var/www requires root privileges.
+  become: true
+
+  # gather_facts collects system information (OS family, IP
+  # addresses, CPU count, etc.) that we can use in conditions
+  # and templates.
+  gather_facts: true
+
+  # ------------------------------------------------------------------
+  # Pre-flight checks
+  # ------------------------------------------------------------------
+  # "pre_tasks" run before the main tasks. We use them here to
+  # wait until the server is actually reachable — cloud instances
+  # can take a minute after getting an IP before SSH is ready.
+  # ------------------------------------------------------------------
+  pre_tasks:
+    - name: Wait for SSH to become available
+      ansible.builtin.wait_for_connection:
+        timeout: 300 # Wait up to 5 minutes
+        delay: 10 # Check every 10 seconds
+
+  tasks:
+    # ================================================================
+    # 1. INSTALL NGINX
+    # ================================================================
+    # We handle both Debian/Ubuntu (apt) and RedHat/CentOS (yum)
+    # using the `when` conditional. The `ansible_os_family` fact
+    # is automatically discovered by `gather_facts`.
+    # ================================================================
+
+    - name: Update apt cache (Debian/Ubuntu)
+      ansible.builtin.apt:
+        update_cache: true
+        # cache_valid_time avoids hitting the package mirror on every
+        # run if the cache was refreshed recently (saves time).
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+
+    - name: Install nginx (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: nginx
+        state: present # "present" = install if missing, don't upgrade
+      when: ansible_os_family == "Debian"
+
+    - name: Install EPEL repository (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: epel-release
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    - name: Install nginx (RedHat/CentOS)
+      ansible.builtin.yum:
+        name: nginx
+        state: present
+      when: ansible_os_family == "RedHat"
+
+    # ================================================================
+    # 2. CONFIGURE NGINX
+    # ================================================================
+    # The default nginx configuration already listens on port 80,
+    # so we ensure the default site is enabled. We use a handler
+    # to reload (not restart) nginx only when a config change is
+    # detected — this avoids dropping active connections.
+    # ================================================================
+
+    - name: Ensure default nginx site is enabled (Debian/Ubuntu)
+      ansible.builtin.file:
+        src: /etc/nginx/sites-available/default
+        dest: /etc/nginx/sites-enabled/default
+        state: link
+      when: ansible_os_family == "Debian"
+      notify: Reload nginx
+
+    # ================================================================
+    # 3. DEPLOY SERVER-SPECIFIC HTML CONTENT
+    # ================================================================
+    # The `template` module renders a Jinja2 template and copies
+    # the result to the target host. The variable `server_name` is
+    # defined as a host variable in the inventory, so each server
+    # gets its own unique page.
+    # ================================================================
+
+    - name: Deploy custom index.html
+      ansible.builtin.template:
+        src: templates/index.html.j2
+        dest: /var/www/html/index.html
+        owner: www-data # nginx runs as www-data on Debian/Ubuntu
+        group: www-data
+        mode: '0644' # World-readable (it's a public web page)
+      notify: Reload nginx
+
+    # ================================================================
+    # 4. ENSURE NGINX IS RUNNING
+    # ================================================================
+    # This task is idempotent: if nginx is already running and
+    # enabled, Ansible reports "ok" and moves on. If it's stopped,
+    # Ansible starts it.
+    # ================================================================
+
+    - name: Ensure nginx is started and enabled at boot
+      ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true # Start automatically on reboot
+
+    # ================================================================
+    # 5. SMOKE TEST
+    # ================================================================
+    # A quick sanity check to verify nginx is actually responding.
+    # This runs on the target host itself (127.0.0.1) to avoid
+    # firewall/network issues during the check.
+    # ================================================================
+
+    - name: Verify nginx is responding on port 80
+      ansible.builtin.uri:
+        url: 'http://127.0.0.1'
+        return_content: true
+        status_code: 200
+      register: nginx_response
+
+    - name: Confirm correct content is served
+      ansible.builtin.assert:
+        that:
+          - 'server_name in nginx_response.content'
+        fail_msg: "Expected '{{ server_name }}' in page content but got: {{ nginx_response.content | truncate(200) }}"
+        success_msg: '✅ {{ server_name }} is serving the correct content'
+
+  # ------------------------------------------------------------------
+  # HANDLERS
+  # ------------------------------------------------------------------
+  # Handlers run only when notified by a task (via `notify`), and
+  # they run only once at the end of the play, even if notified
+  # multiple times. This prevents unnecessary service restarts.
+  #
+  # We use `reloaded` instead of `restarted` because:
+  #   - reload re-reads config without dropping connections
+  #   - restart fully stops and starts the process
+  # For a web server, reload is almost always preferred.
+  # ------------------------------------------------------------------
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded

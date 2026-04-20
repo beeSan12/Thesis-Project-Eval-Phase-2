@@ -1,0 +1,31 @@
+# ============================================================
+# terraform.tfvars.example
+#
+# Copy this file to terraform.tfvars and fill in your values.
+#
+# CRITICAL: terraform.tfvars is listed in .gitignore.
+# NEVER commit it to version control — it may contain
+# sensitive information.
+#
+# For OpenStack credentials, prefer using clouds.yaml or
+# environment variables (OS_AUTH_URL, OS_USERNAME, etc.)
+# instead of putting them here.
+# ============================================================
+
+openstack_cloud = "mycloud"
+
+image_id         = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+flavor_name      = "m1.small"
+network_id       = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+keypair_name     = "my-keypair"
+floating_ip_pool = "public"
+ssh_user         = "ubuntu"
+
+# SECURITY: Restrict SSH to your IP or VPN range
+allowed_ssh_cidrs  = ["203.0.113.0/24"]
+allowed_http_cidrs = ["0.0.0.0/0"]
+
+# Tagging
+environment  = "dev"
+owner        = "your-name"
+project_name = "web-infra"
