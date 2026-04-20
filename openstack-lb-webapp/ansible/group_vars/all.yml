@@ -2,4 +2,4 @@ web_http_port: 80
 lb_http_port: 8082
 upstream_servers:
   - { name: "webserver1", ip: "192.168.199.10", port: 80 }
-  - { name: "webserver2", ip: "192.168.199.97", port: 80 }
+  - { name: "webserver2", ip: "192.168.199.54", port: 80 }

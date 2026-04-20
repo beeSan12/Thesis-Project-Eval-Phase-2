@@ -164,10 +164,70 @@ I proceeded with following the next steps in the instructions.
 
 **3:**
 
-```bash
-```
+I ran this:
 
 ```bash
+cd ../ansible
+ansible-playbook site.yml
+```
+
+and got this error:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook site.yml
+[WARNING]: Found both group and host with same name: loadbalancer
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers] *************************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *******************************************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+
+fatal: [webserver2]: UNREACHABLE! => changed=false 
+  msg: |-
+    Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+    Connection to UNKNOWN port 65535 timed out
+  unreachable: true
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: |-
+    Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+    Connection to UNKNOWN port 65535 timed out
+  unreachable: true
+
+PLAY RECAP *******************************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
+```
+
+I tried logging in to the servers using my keyfile and floating IP's, but it didn't work. I updated the default name for the loadbalanbcer to "lb" after gpt suggested it. I then tried destroy and build again. After that, running the playbook gave me the same error as before:
+
+```bash
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers] *************************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *******************************************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+
+fatal: [webserver2]: UNREACHABLE! => changed=false 
+  msg: |-
+    Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+    Connection to UNKNOWN port 65535 timed out
+  unreachable: true
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: |-
+    Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+    Connection to UNKNOWN port 65535 timed out
+  unreachable: true
+
+PLAY RECAP *******************************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
 **4:**

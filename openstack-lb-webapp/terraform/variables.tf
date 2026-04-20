@@ -109,7 +109,7 @@ variable "instance_names" {
   default = {
     web1 = "webserver1"
     web2 = "webserver2"
-    lb   = "loadbalancer"
+    lb   = "lb"
   }
 }
 
