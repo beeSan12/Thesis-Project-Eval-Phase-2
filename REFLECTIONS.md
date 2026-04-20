@@ -131,8 +131,22 @@ I removed the unused data sources and updated the resources using them to now us
 ╵
 ```
 
+According to gpt I'm missing a router and router interface to my subnet. I checked the documentation and found this:
+
+
 ```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "my_router"
+  external_network_id = "f67f0d72-0ddf-11e4-9d95-e1f29f417e2f"
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
 ```
+
+So I used it as a base and updated it to align with my variables. Then I ran _terraform destroy_ and apply again.
 
 **3:**
 

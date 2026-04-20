@@ -66,8 +66,18 @@ variable "private_subnet_cidr" {
   type        = string
 }
 
+variable "router_name" {
+  description = "Name of the router to create"
+  type        = string
+}
+
 variable "external_network_name" {
   description = "External network for floating IPs"
+  type        = string
+}
+
+variable "external_network_id" {
+  description = "External network ID for router gateway"
   type        = string
 }
 

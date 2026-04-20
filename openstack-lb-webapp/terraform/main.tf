@@ -10,6 +10,16 @@ resource "openstack_networking_subnet_v2" "subnet" {
   ip_version = 4
 }
 
+resource "openstack_networking_router_v2" "router" {
+  name                = var.router_name
+  external_network_id = var.external_network_id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.subnet.id
+}
+
 resource "openstack_networking_secgroup_v2" "web_sg" {
   name        = var.web_sg_name
   description = "Security group for web servers"

@@ -10,10 +10,12 @@ private_network_name  = "private-net-gpt-raw"
 subnet_name           = "subnet-gpt-raw"
 private_subnet_cidr   = "10.0.1.0/24"
 external_network_name = "public"
+external_network_id   = "76879e07-c093-4a08-9664-c7aed800b723"
 ssh_allowed_cidr      = "203.0.113.10/32"
 web_sg_name           = "sg-gpt-raw"
 lb_sg_name            = "lg_sg_gpt_raw"
 port_name             = "port-gpt-raw"
+router_name           = "router-gpt-raw"
 
 ssh_private_key_path = "~/.ssh/keyfile"
 
