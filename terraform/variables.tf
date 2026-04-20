@@ -56,6 +56,15 @@ variable "image_id" {
   }
 }
 
+variable "external_network_id" {
+  description = "ID of the external network for floating IPs"
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.external_network_id))
+    error_message = "external_network_id must be a valid UUID."
+  }
+}
+
 variable "flavor_name" {
   description = <<-EOT
     The 'flavor' determines the amount of CPU, RAM, and disk
@@ -64,16 +73,6 @@ variable "flavor_name" {
   EOT
   type        = string
   default     = "m1.small"
-}
-
-variable "network_id" {
-  description = "UUID of the network to attach instances to"
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.network_id))
-    error_message = "network_id must be a valid UUID."
-  }
 }
 
 variable "keypair_name" {

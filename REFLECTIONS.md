@@ -169,9 +169,44 @@ So I added this before trying again.
 **4:**
 
 ```bash
+╷
+│ Error: No value for required variable
+│ 
+│   on variables.tf line 69:
+│   69: variable "network_id" {
+│ 
+│ The root module input variable "network_id" is not set, and has no default value. Use a -var or -var-file command line argument to provide a value for this variable.
 ```
 
+Apperently I forgot to remove the network id from variables.tf, so I removed the unused variable and tried destroying and building again. The output I got was:
+
 ```bash
+Apply complete! Resources: 17 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+inventory_file = "./../ansible/inventory.ini"
+next_steps = <<EOT
+
+✅ Infrastructure provisioned! Next steps:
+
+1. Test SSH connectivity:
+   cd ../ansible && ansible -i inventory.ini webservers -m ping
+
+2. Run the Ansible playbook:
+   ansible-playbook -i inventory.ini playbook.yml
+
+3. Verify with curl:
+       curl http://194.47.170.113
+       curl http://194.47.171.196
+   
+EOT
+security_group_id = "65656c50-80a4-47fc-a7f6-2f7a1a863247"
+security_group_name = "bs222eh-2dv013-ht25-dev-web-sg"
+webserver_ips = {
+  "webserver1" = "194.47.170.113"
+  "webserver2" = "194.47.171.196"
+}
 ```
 
 ```bash
