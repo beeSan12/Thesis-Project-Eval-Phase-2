@@ -267,8 +267,116 @@ Apperently the generated _ansible.cfg_ file declarated _default_ twice, so I rem
 
 **6:**
 
+New error:
+
+```bash
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.170.113 port 22: Operation timed out
+
+Task failed.
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+<<< caused by >>>
+
+Failed to connect to the host via ssh: ssh: connect to host 194.47.170.113 port 22: Operation timed out
+
+webserver1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.170.113 port 22: Operation timed out",
+    "unreachable": true
+}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.196 port 22: Operation timed out
+
+Task failed.
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+<<< caused by >>>
+
+Failed to connect to the host via ssh: ssh: connect to host 194.47.171.196 port 22: Operation timed out
+
+webserver2 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 194.47.171.196 port 22: Operation timed out",
+    "unreachable": true
+}
+```
+
+Gpt suggested I tried logging in to the server localy using my key and the floating ip's like this:
+
+```bash
+ssh -i ~/.ssh/<the name of the key> -o ConnectTimeout=10 ubuntu@194.47.170.113
+```
+
+When I did so I got:
+```bash
+ssh: connect to host 194.47.170.113 port 22: Operation timed out
+```
+
+The probable cause was the setting of _allowed_ssh_cidrs_, it was blocking my local ip from connecting to the servers. So I tried changing this to _"0.0.0.0/0"_ to see if that was the issue. Also gpt suggested I update my ansible.cfg to look like this so the correct sections were under default (since I removed the duplicated default)
+
+```bash
+# ============================================================
+# ansible.cfg — Local Ansible configuration
+#
+# Ansible reads this file from the current directory and uses
+# it to override global defaults. This ensures every team
+# member gets consistent behaviour regardless of their
+# personal Ansible configuration.
+# ============================================================
+
+[defaults]
+# Path to the generated inventory (can be overridden with -i)
+inventory = inventory.ini
+
+# Reduce SSH connection overhead — Ansible reuses connections
+# for 60 seconds instead of opening a new one for each task
+# (a big performance win when running many tasks)
+[ssh_connection]
+pipelining = True
+ssh_args = -o ControlMaster=auto -o ControlPersist=60s
+
+# Disable host key checking at the Ansible level too
+# (matches the inventory setting for consistency)
+host_key_checking = False
+
+# Show a human-readable callback format
+stdout_callback = yaml
+
+# Number of parallel hosts to configure at once
+forks = 5
+
+# Retry files clutter the directory; disable them
+retry_files_enabled = False
+```
+
+**7:**
+
 ```bash
 ```
+
+```bash
+```
+
+**8:**
+
+```bash
+```
+
+```bash
+```
+
+**9:**
+
+```bash
+```
+
+```bash
+```
+
+**10:**
 
 ```bash
 ```
