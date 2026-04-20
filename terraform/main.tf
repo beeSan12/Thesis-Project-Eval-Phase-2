@@ -73,39 +73,6 @@ locals {
   ])
 }
 
-# -----------------------------------------------------------------
-# Provider Configuration
-# -----------------------------------------------------------------
-# SECURITY BEST PRACTICE: We use `cloud` to reference a
-# clouds.yaml entry instead of putting credentials directly
-# in Terraform files.
-#
-# clouds.yaml is OpenStack's standard credential file, usually
-# located at ~/.config/openstack/clouds.yaml. Example:
-#
-#   clouds:
-#     mycloud:
-#       auth:
-#         auth_url: http://keystone:5000/v3
-#         username: myuser
-#         password: mypassword       # or use OS_PASSWORD env var
-#         project_name: myproject
-#         user_domain_name: Default
-#         project_domain_name: Default
-#       region_name: RegionOne
-#
-# Alternatively, you can set OS_AUTH_URL, OS_USERNAME,
-# OS_PASSWORD, OS_PROJECT_NAME environment variables and
-# leave the provider block empty — the OpenStack provider
-# reads them automatically.
-# -----------------------------------------------------------------
-
-provider "openstack" {
-  cloud = var.openstack_cloud
-  # If you prefer environment variables, remove the line above
-  # and export OS_AUTH_URL, OS_USERNAME, OS_PASSWORD, etc.
-}
-
 # =================================================================
 # SECURITY GROUP
 # =================================================================

@@ -17,33 +17,6 @@
 # ============================================================
 
 # -----------------------------------------------------------------
-# OpenStack Authentication
-# -----------------------------------------------------------------
-# SECURITY NOTE: We deliberately do NOT define variables for
-# OpenStack credentials (username, password, auth_url) here.
-# Instead, the provider will read them from environment variables
-# or from the standard `clouds.yaml` file.
-#
-# This is a security best practice: credentials should never
-# appear in Terraform files, not even in terraform.tfvars, because
-# it's too easy to accidentally commit that file or for someone to
-# read it on a shared machine.
-#
-# See the provider configuration in main.tf for details.
-# -----------------------------------------------------------------
-
-variable "openstack_cloud" {
-  description = <<-EOT
-    Name of the cloud entry in your clouds.yaml file.
-    Using clouds.yaml is the recommended way to authenticate with
-    OpenStack because it keeps credentials in a single, well-known
-    location that both Terraform and the OpenStack CLI can share.
-  EOT
-  type        = string
-  default     = "mycloud"
-}
-
-# -----------------------------------------------------------------
 # Instance Configuration
 # -----------------------------------------------------------------
 
@@ -182,5 +155,4 @@ variable "owner" {
 variable "project_name" {
   description = "Project name used for resource naming and tagging"
   type        = string
-  default     = "web-infra"
 }
