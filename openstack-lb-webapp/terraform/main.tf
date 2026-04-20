@@ -1,24 +1,13 @@
-provider "openstack" {
-  auth_url                      = var.auth_url
-  application_credential_id     = var.application_credential_id
-  application_credential_secret = var.application_credential_secret
-  region                        = var.region
-}
-
-data "openstack_networking_network_v2" "private" {
-  name = var.private_network_name
+resource "openstack_networking_network_v2" "network" {
+  name           = var.private_network_name
   admin_state_up = "true"
 }
 
 resource "openstack_networking_subnet_v2" "subnet" {
   name       = var.subnet_name
-  network_id = openstack_networking_network_v2.network_1.id
+  network_id = openstack_networking_network_v2.network.id
   cidr       = "192.168.199.0/24"
   ip_version = 4
-}
-
-data "openstack_networking_network_v2" "external" {
-  name = var.external_network_name
 }
 
 resource "openstack_networking_secgroup_v2" "web_sg" {
@@ -73,12 +62,12 @@ resource "openstack_networking_secgroup_rule_v2" "lb_http_ingress" {
 
 resource "openstack_networking_port_v2" "port" {
   name               = var.port_name
-  network_id         = openstack_networking_network_v2.network_1.id
+  network_id         = openstack_networking_network_v2.network.id
   admin_state_up     = "true"
-  security_group_ids = [openstack_networking_secgroup_v2.secgroup_1.id]
+  security_group_ids = [openstack_networking_secgroup_v2.lb_sg.id]
 
   fixed_ip {
-    subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+    subnet_id  = openstack_networking_subnet_v2.subnet.id
     ip_address = "192.168.199.10"
   }
 }
@@ -103,7 +92,7 @@ resource "openstack_compute_instance_v2" "web2" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -115,7 +104,7 @@ resource "openstack_compute_instance_v2" "lb" {
   security_groups = [openstack_networking_secgroup_v2.lb_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 

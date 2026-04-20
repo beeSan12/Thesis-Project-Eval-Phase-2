@@ -72,15 +72,63 @@ I updated the variables, sourced my rc files with the OpenStack credentials and 
 
 **1:**
 
-```bash
-```
+When running _terraform apply_ I ran into this error:
 
 ```bash
+│ Error: Value for unconfigurable attribute
+│ 
+│   with data.openstack_networking_network_v2.private,
+│   on main.tf line 10, in data "openstack_networking_network_v2" "private":
+│   10:   admin_state_up = "true"
+│ 
+│ Can't configure a value for "admin_state_up": its value will be decided automatically based on the result of applying this configuration.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 15, in resource "openstack_networking_subnet_v2" "subnet":
+│   15:   network_id = openstack_networking_network_v2.network_1.id
+│ 
+│ A managed resource "openstack_networking_network_v2" "network_1" has not been declared in the root module.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 76, in resource "openstack_networking_port_v2" "port":
+│   76:   network_id         = openstack_networking_network_v2.network_1.id
+│ 
+│ A managed resource "openstack_networking_network_v2" "network_1" has not been declared in the root module.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 78, in resource "openstack_networking_port_v2" "port":
+│   78:   security_group_ids = [openstack_networking_secgroup_v2.secgroup_1.id]
+│ 
+│ A managed resource "openstack_networking_secgroup_v2" "secgroup_1" has not been declared in the root module.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 81, in resource "openstack_networking_port_v2" "port":
+│   81:     subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+│ 
+│ A managed resource "openstack_networking_subnet_v2" "subnet_1" has not been declared in the root module.
 ```
+
+I removed the unused data sources and updated the resources using them to now use my created private network and subnet. Also I removed the provider part in the begining since these credentials are present in the sourced rc file
 
 **2:**
 
 ```bash
+╷
+│ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/af9e3cf9-8233-4727-8d0e-047e14706cc3/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.171.50 to fixed IP 192.168.199.102 for instance af9e3cf9-8233-4727-8d0e-047e14706cc3. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet 6b0d50d5-4b43-44cd-9e4f-e2928acef8fa.  Therefore, cannot associate Port ce08c3c6-d611-4d3a-a77c-ec8b58c89d5e with a Floating IP.\nNeutron server returns request_ids: ['req-ba197fd1-8f1f-464a-8a4c-90c67c5c6c66']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.lb_fip_assoc,
+│   on main.tf line 115, in resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc":
+│  115: resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
+│ 
+╵
 ```
 
 ```bash
