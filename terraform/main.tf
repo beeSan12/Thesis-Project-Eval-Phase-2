@@ -1,6 +1,7 @@
 resource "openstack_networking_router_v2" "router" {
   name           = var.router_name
   admin_state_up = true
+  external_network_id = var.external_network_id
 }
 
 resource "openstack_networking_network_v2" "network" {
@@ -155,7 +156,7 @@ resource "openstack_networking_floatingip_v2" "lb_fip" {
 }
 
 resource "openstack_networking_floatingip_associate_v2" "lb_fip_assoc" {
-  floatingip_id = openstack_networking_floatingip_v2.lb_fip.id
+  floating_ip = openstack_networking_floatingip_v2.lb_fip.address
   port_id       = openstack_networking_port_v2.lb_port.id
 }
 

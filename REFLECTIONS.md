@@ -245,7 +245,7 @@ resource "openstack_networking_floatingip_associate_v2" "fip_1" {
 }
 ```
 
-So I updated it and ran the commands again.
+So I updated it and added the external network id to the router, then ran the commands again.
 
 **5:**
 

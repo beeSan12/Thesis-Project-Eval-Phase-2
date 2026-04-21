@@ -39,6 +39,11 @@ variable "router_name" {
   type        = string
 }
 
+variable "external_network_id" {
+  description = "External network ID used for router gateway and floating IPs"
+  type        = string
+}
+
 variable "secgroup_name" {
   description = "Name of the security group to create for the web servers"
   type        = string
