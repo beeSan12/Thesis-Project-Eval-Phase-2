@@ -469,13 +469,4 @@ webserver1                 : ok=5    changed=0    unreachable=0    failed=0    s
 webserver2                 : ok=5    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
-```bash
-```
-
-**9:**
-
-```bash
-```
-
-```bash
-```
+I then tested the ip on the browser and it worked!
