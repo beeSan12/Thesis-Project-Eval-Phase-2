@@ -1,0 +1,21 @@
+# This is a NON-secret example file.
+# Do not store real passwords or other secrets in version control.
+# Prefer environment variables such as TF_VAR_openstack_password,
+# or use a secure secret manager in CI/CD.
+
+openstack_auth_url    = "https://openstack.example.com:5000/v3"
+openstack_region      = "RegionOne"
+openstack_tenant_name = "example-project"
+openstack_user_name   = "example-user"
+
+keypair_name          = "my-keypair"
+private_key_path      = "~/.ssh/id_rsa"
+image_name            = "Ubuntu-22.04"
+flavor_name           = "m1.small"
+network_name          = "private-net"
+subnet_cidr           = "10.0.0.0/24"
+external_network_name = "public"
+ssh_user              = "ubuntu"
+
+web_port              = 80
+lb_port               = 8082

@@ -1,0 +1,113 @@
+---
+# This play configures the two backend web servers.
+- name: Configure web servers
+  hosts: web
+  become: true
+  vars:
+    # inventory_hostname will be "webserver1" or "webserver2".
+    # We use it to generate distinct content per server.
+    server_identity: '{{ inventory_hostname }}'
+
+  tasks:
+    - name: Install nginx on web servers
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Deploy distinct HTML landing page
+      ansible.builtin.template:
+        src: templates/web-index.html.j2
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+      notify: restart nginx
+
+    - name: Configure nginx default site to listen on the shared web port
+      ansible.builtin.copy:
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: '0644'
+        content: |
+          server {
+              listen {{ web_port }} default_server;
+              listen [::]:{{ web_port }} default_server;
+
+              root /var/www/html;
+              index index.html index.htm;
+              server_name _;
+
+              location / {
+                  try_files $uri $uri/ =404;
+              }
+          }
+      notify: validate and restart nginx
+
+    - name: Ensure nginx is enabled and started on web servers
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+
+    - name: validate and restart nginx
+      block:
+        - name: Validate nginx configuration on web servers
+          ansible.builtin.command: nginx -t
+          changed_when: false
+
+        - name: Restart nginx after valid configuration
+          ansible.builtin.service:
+            name: nginx
+            state: restarted
+
+# This play configures the load balancer host.
+- name: Configure load balancer
+  hosts: loadbalancer
+  become: true
+  tasks:
+    - name: Install nginx on load balancer
+      ansible.builtin.package:
+        name: nginx
+        state: present
+
+    - name: Remove default nginx site symlink so port 80 is not exposed accidentally
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: restart nginx
+
+    # We place the load balancer config in conf.d and validate it before
+    # allowing Ansible to replace the file. This reduces the risk of pushing
+    # broken nginx syntax into production.
+    - name: Deploy nginx load balancer configuration
+      ansible.builtin.template:
+        src: templates/nginx-lb.conf.j2
+        dest: /etc/nginx/conf.d/loadbalancer.conf
+        owner: root
+        group: root
+        mode: '0644'
+        validate: 'nginx -t -c %s'
+      notify: restart nginx
+
+    - name: Ensure nginx service is enabled and started on load balancer
+      ansible.builtin.service:
+        name: nginx
+        enabled: true
+        state: started
+
+    - name: Final nginx validation on load balancer
+      ansible.builtin.command: nginx -t
+      changed_when: false
+
+  handlers:
+    - name: restart nginx
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
