@@ -15,6 +15,8 @@ WS2_PRIV=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver2_private_ip)
 
 ANSIBLE_USER=$(terraform -chdir="$TERRAFORM_DIR" output -raw ansible_user)
 ANSIBLE_KEY=$(terraform -chdir="$TERRAFORM_DIR" output -raw ansible_private_key_path)
+WEB_SERVER_PORT=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver_port)
+LB_PORT=$(terraform -chdir="$TERRAFORM_DIR" output -raw lb_port)
 
 cat > ansible/inventory.ini <<EOF
 [webservers]
@@ -28,6 +30,8 @@ loadbalancer ansible_host=${LB_FIP} webserver1_private_ip=${WS1_PRIV} webserver2
 ansible_user=${ANSIBLE_USER}
 ansible_ssh_private_key_file=${ANSIBLE_KEY}
 ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+webserver_port=${WEB_SERVER_PORT}
+ls_port=${LB_PORT}
 EOF
 
 echo "Inventory written to ansible/inventory.ini"

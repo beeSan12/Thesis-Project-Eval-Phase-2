@@ -195,12 +195,149 @@ webserver_port = 80
 ```
 
 The I proceeded with generating the ansible inventory again, before trying the connection.
+
+```bash
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'loadbalancer' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+loadbalancer | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+The connection seemed to be working so I proceeded with the next step, which was running the playbook:
+
+```bash
+ansible-playbook -i inventory.ini playbook.yml
+```
+
 **2:**
 
 ```bash
+
+
+PLAY [Configure Web Servers] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver2]
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver1]
+
+TASK [webserver : Update apt cache] *****************************************************************************************************************************************************************************************************************
+changed: [webserver1]
+changed: [webserver2]
+
+TASK [webserver : Install nginx] ********************************************************************************************************************************************************************************************************************
+changed: [webserver2]
+changed: [webserver1]
+
+TASK [webserver : Remove default nginx site] ********************************************************************************************************************************************************************************************************
+changed: [webserver2]
+changed: [webserver1]
+
+TASK [webserver : Deploy nginx virtual host configuration] ******************************************************************************************************************************************************************************************
+[ERROR]: Task failed: 'webserver_port' is undefined
+
+Task failed.
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/roles/webserver/tasks/main.yml:18:3
+
+16   notify: Reload nginx
+17
+18 - name: Deploy nginx virtual host configuration
+     ^ column 3
+
+<<< caused by >>>
+
+'webserver_port' is undefined
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/roles/webserver/templates/nginx-webserver.conf.j2
+
+fatal: [webserver1]: FAILED! => {"changed": false, "msg": "Task failed: 'webserver_port' is undefined"}
+fatal: [webserver2]: FAILED! => {"changed": false, "msg": "Task failed: 'webserver_port' is undefined"}
+
+PLAY RECAP ******************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=4    changed=3    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=4    changed=3    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
 ```
 
+I tried with adding the webserver and port variable in my generate inventory file to see if it solved the issue.
+
 ```bash
+#!/usr/bin/env bash
+# Generate Ansible inventory from Terraform outputs.
+# Run from the project root directory.
+
+set -euo pipefail
+
+TERRAFORM_DIR="./terraform"
+
+WS1_FIP=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver1_floating_ip)
+WS2_FIP=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver2_floating_ip)
+LB_FIP=$(terraform -chdir="$TERRAFORM_DIR" output -raw loadbalancer_floating_ip)
+
+WS1_PRIV=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver1_private_ip)
+WS2_PRIV=$(terraform -chdir="$TERRAFORM_DIR" output -raw webserver2_private_ip)
+
+ANSIBLE_USER=$(terraform -chdir="$TERRAFORM_DIR" output -raw ansible_user)
+ANSIBLE_KEY=$(terraform -chdir="$TERRAFORM_DIR" output -raw ansible_private_key_path)
+WEB_SERVER_PORT=$(terraform -chdir="$TERRAFORM_DIR" output -raw web_server_port)
+LB_PORT=$(terraform -chdir="$TERRAFORM_DIR" output -raw lb_port
+
+cat > ansible/inventory.ini <<EOF
+[webservers]
+webserver1 ansible_host=${WS1_FIP} private_ip=${WS1_PRIV} server_id=1
+webserver2 ansible_host=${WS2_FIP} private_ip=${WS2_PRIV} server_id=2
+
+[loadbalancers]
+loadbalancer ansible_host=${LB_FIP} webserver1_private_ip=${WS1_PRIV} webserver2_private_ip=${WS2_PRIV}
+
+[all:vars]
+ansible_user=${ANSIBLE_USER}
+ansible_ssh_private_key_file=${ANSIBLE_KEY}
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+webserver_port=${WEB_SERVER_PORT}
+ls_port=${LB_PORT}
+EOF
+
+echo "Inventory written to ansible/inventory.ini"
+```
+
+They were already included in the ouput file and the variables, so I didn't need to change anything there. I ran terraform apply again and then generated the invenory file.
+
+```bash
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ansible_private_key_path = "~/.ssh/keyfile"
+ansible_user = "ubuntu"
+lb_port = 8082
+lb_url = "http://194.47.170.112:8082"
+loadbalancer_floating_ip = "194.47.170.112"
+loadbalancer_private_ip = "10.0.1.95"
+webserver1_floating_ip = "194.47.170.232"
+webserver1_private_ip = "10.0.1.127"
+webserver2_floating_ip = "194.47.170.136"
+webserver2_private_ip = "10.0.1.238"
+webserver_port = 80
 ```
 
 **3:**
