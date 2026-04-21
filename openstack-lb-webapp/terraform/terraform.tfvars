@@ -17,7 +17,7 @@ lb_sg_name            = "lg_sg_gpt_raw"
 port_name             = "port-gpt-raw"
 router_name           = "router-gpt-raw"
 
-ssh_private_key_path = "~/.ssh/keyfile"
+ssh_private_key_path  = "~/.ssh/keyfile"
 
 web_http_port = 80
 lb_http_port  = 8082

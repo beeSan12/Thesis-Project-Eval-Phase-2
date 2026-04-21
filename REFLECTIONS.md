@@ -239,17 +239,66 @@ Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
 
 Outputs:
 
-load_balancer_url = "http://194.47.171.240:8082"
+load_balancer_url = "http://194.47.170.157:8082"
 loadbalancer_private_ip = "192.168.199.10"
-loadbalancer_public_ip = "194.47.171.240"
-webserver1_private_ip = "192.168.199.48"
-webserver2_private_ip = "192.168.199.160"
+loadbalancer_public_ip = "194.47.170.157"
+webserver1_private_ip = "192.168.199.131"
+webserver2_private_ip = "192.168.199.187"
 ```
 
 Running the playbook was still not working.
+I started debugging the error. According to GPT this could be the cause
 
 ```bash
+Most likely root cause
+
+Your webserver1 and webserver2 only have private IPs:
+
+* 192.168.199.131
+* 192.168.199.187
+
+Ansible is trying to reach them through:
+
+* 194.47.170.157 as bastion
+
+That means the bastion must be able to open ssh connections to those private IPs on port 22. If port 22 is blocked by firewall/security groups, or the webservers are not reachable from the bastion, you get exactly this sort of timeout.
 ```
+
+I tested from the bastion, since I could log in to it, but that errored time out as well. I checked if the TCP/22 was reachable but got the same error. GPT suggested I'd use ProxyJump instead of ProxyCommand in the inventory file and then run _ansible webservers -i inventory.ini -m ping -vvvv_ again. I got this back:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % ansible webservers -i inventory.ini -m ping -vvvv
+ansible [core 2.19.2]
+  config file = None
+  configured module search path = ['/Users/beasanssi/.ansible/plugins/modules', '/usr/share/ansible/plugins/modules']
+  ansible python module location = /opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible
+  ansible collection location = /Users/beasanssi/.ansible/collections:/usr/share/ansible/collections
+  executable location = /opt/homebrew/bin/ansible
+  python version = 3.13.7 (main, Aug 14 2025, 11:12:11) [Clang 17.0.0 (clang-1700.0.13.3)] (/opt/homebrew/Cellar/ansible/12.0.0/libexec/bin/python)
+  jinja version = 3.1.6
+  pyyaml version = 6.0.2 (with libyaml v0.2.5)
+No config file found; using defaults
+setting up inventory plugins
+Loading collection ansible.builtin from 
+host_list declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+Skipping due to inventory source not existing or not being readable by the current user
+script declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+auto declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+Skipping due to inventory source not existing or not being readable by the current user
+yaml declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+Skipping due to inventory source not existing or not being readable by the current user
+ini declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+Skipping due to inventory source not existing or not being readable by the current user
+toml declined parsing /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as it did not pass its verify_file() method
+[WARNING]: Unable to parse /Users/beasanssi/Desktop/thesis-project-eval-phase-2/openstack-lb-webapp/terraform/inventory.ini as an inventory source
+[WARNING]: No inventory was parsed, only implicit localhost is available
+[WARNING]: provided hosts list is empty, only localhost is available. Note that the implicit localhost does not match 'all'
+[WARNING]: Could not match supplied host pattern, ignoring: webservers
+Loading callback plugin minimal of type stdout, v2.0 from /opt/homebrew/Cellar/ansible/12.0.0/libexec/lib/python3.13/site-packages/ansible/plugins/callback/minimal.py
+Skipping callback 'default', as we already have a stdout callback.
+Skipping callback 'oneline', as we already have a stdout callback.
+```
+
 
 **5:**
 

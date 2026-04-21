@@ -141,7 +141,7 @@ resource "local_file" "ansible_inventory" {
 ${var.instance_names.web1} ansible_host=${local.web1_private_ip} ansible_user=ubuntu
 ${var.instance_names.web2} ansible_host=${local.web2_private_ip} ansible_user=ubuntu
 
-[loadbalancer]
+[loadbalancers]
 ${var.instance_names.lb} ansible_host=${local.lb_public_ip} ansible_user=ubuntu
 
 [all:vars]
