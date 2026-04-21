@@ -1,0 +1,8 @@
+---
+# Ports — single source of truth, matching Terraform variables
+webserver_port: 80
+lb_port: 8082
+
+# SSH user for the instances (depends on image)
+ansible_user: ubuntu
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no'

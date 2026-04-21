@@ -1,0 +1,16 @@
+---
+# =================================================================
+# Playbook: Configure web servers and load balancer
+# =================================================================
+
+- name: Configure Web Servers
+  hosts: webservers
+  become: true
+  roles:
+    - webserver
+
+- name: Configure Load Balancer
+  hosts: loadbalancer
+  become: true
+  roles:
+    - loadbalancer

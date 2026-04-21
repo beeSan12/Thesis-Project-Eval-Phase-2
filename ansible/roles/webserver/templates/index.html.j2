@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>{{ inventory_hostname }}</title>
+  </head>
+  <body>
+    <h1>Hello from {{ inventory_hostname }}!</h1>
+    <p>Server ID: {{ server_id }}</p>
+    <p>Private IP: {{ private_ip }}</p>
+    <p>Listening on port: {{ webserver_port }}</p>
+  </body>
+</html>

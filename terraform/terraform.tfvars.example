@@ -1,0 +1,19 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# DO NOT commit terraform.tfvars to version control.
+
+openstack_auth_url    = "https://your-openstack:5000/v3"
+openstack_region      = "RegionOne"
+openstack_tenant_name = "your-project"
+openstack_user_name   = "your-username"
+openstack_password    = "your-password"
+
+external_network_name = "external"
+image_name            = "Ubuntu-22.04"
+flavor_name           = "m1.small"
+keypair_name          = "my-keypair"
+
+internal_network_cidr = "10.0.1.0/24"
+dns_nameservers       = ["8.8.8.8", "8.8.4.4"]
+
+webserver_port = 80
+lb_port        = 8082
