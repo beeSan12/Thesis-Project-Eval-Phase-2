@@ -20,8 +20,6 @@ resource "openstack_networking_router_interface_v2" "router_interface" {
   subnet_id = openstack_networking_subnet_v2.subnet.id
 }
 
-
-
 # -----------------------------
 # Security groups
 # -----------------------------
@@ -156,9 +154,9 @@ resource "openstack_networking_floatingip_v2" "lb_fip" {
   pool = var.external_network_name
 }
 
-resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
-  floating_ip = openstack_networking_floatingip_v2.lb_fip.address
-  instance_id = openstack_compute_instance_v2.loadbalancer.id
+resource "openstack_networking_floatingip_associate_v2" "lb_fip_assoc" {
+  floatingip_id = openstack_networking_floatingip_v2.lb_fip.id
+  port_id       = openstack_networking_port_v2.lb_port.id
 }
 
 # -----------------------------

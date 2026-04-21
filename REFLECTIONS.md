@@ -212,10 +212,40 @@ I used the router resource and the roter interface to connect the subnet to the 
 **4:**
 
 ```bash
+╷
+│ Warning: Argument is deprecated
+│ 
+│   with provider["registry.terraform.io/terraform-provider-openstack/openstack"],
+│   on <empty> line 0:
+│   (source code not available)
+│ 
+│ Users not using loadbalancer resources can ignore this message. Support for neutron-lbaas will be removed on next major release. Octavia will be the only supported method for loadbalancer resources. Users using octavia will have to
+│ remove 'use_octavia' option from the provider configuration block. Users using neutron-lbaas will have to migrate/upgrade to octavia.
+╵
+╷
+│ Error: Error waiting for instance (8ee734fe-c45a-48db-bccf-93f29f55d0cb) to become ready: unexpected state 'ERROR', wanted target 'ACTIVE'. last error: %!s(<nil>)
+│ 
+│   with openstack_compute_instance_v2.loadbalancer,
+│   on main.tf line 137, in resource "openstack_compute_instance_v2" "loadbalancer":
+│  137: resource "openstack_compute_instance_v2" "loadbalancer" {
+│ 
+╵
 ```
 
+The documentation said I needed to update the floating associate resource to networking and use the lb port instead of the loadbalancer id like this:
+
 ```bash
+resource "openstack_networking_port_v2" "port_1" {
+  network_id = "a5bbd213-e1d3-49b6-aed1-9df60ea94b9a"
+}
+
+resource "openstack_networking_floatingip_associate_v2" "fip_1" {
+  floating_ip = "1.2.3.4"
+  port_id     = openstack_networking_port_v2.port_1.id
+}
 ```
+
+So I updated it and ran the commands again.
 
 **5:**
 
