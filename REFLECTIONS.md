@@ -450,61 +450,135 @@ webserver1                 : ok=9    changed=0    unreachable=0    failed=0    s
 webserver2                 : ok=9    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
-The playbook worked. Next I proceeded with testing the ip on the browser.
-
-**3:**
+The playbook worked. Next I proceeded with testing the ip on the browser. That worked so I proceeded with the next step in the instructions which were verifying the loadbalancing running this:
 
 ```bash
+LB_URL=$(terraform -chdir=../terraform output -raw lb_url)
+echo "Load Balancer URL: $LB_URL"
+
+# Send multiple requests — you should see responses alternating between servers
+for i in $(seq 1 6); do
+    echo "--- Request $i ---"
+    curl -s "$LB_URL"
+    echo ""
+done
 ```
 
+The output from this was:
+
 ```bash
+LB_URL=$(terraform -chdir=../terraform output -raw lb_url)
+echo "Load Balancer URL: $LB_URL"
+
+# Send multiple requests — you should see responses alternating between servers
+for i in $(seq 1 6); do
+    echo "--- Request $i ---"
+    curl -s "$LB_URL"
+    echo ""
+done
+Load Balancer URL: http://194.47.170.112:8082
+zsh: command not found: #
+--- Request 1 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver2</title>
+  </head>
+  <body>
+    <h1>Hello from webserver2!</h1>
+    <p>Server ID: 2</p>
+    <p>Private IP: 10.0.1.238</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
+--- Request 2 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver1</title>
+  </head>
+  <body>
+    <h1>Hello from webserver1!</h1>
+    <p>Server ID: 1</p>
+    <p>Private IP: 10.0.1.127</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
+--- Request 3 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver2</title>
+  </head>
+  <body>
+    <h1>Hello from webserver2!</h1>
+    <p>Server ID: 2</p>
+    <p>Private IP: 10.0.1.238</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
+--- Request 4 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver1</title>
+  </head>
+  <body>
+    <h1>Hello from webserver1!</h1>
+    <p>Server ID: 1</p>
+    <p>Private IP: 10.0.1.127</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
+--- Request 5 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver2</title>
+  </head>
+  <body>
+    <h1>Hello from webserver2!</h1>
+    <p>Server ID: 2</p>
+    <p>Private IP: 10.0.1.238</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
+--- Request 6 ---
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>webserver1</title>
+  </head>
+  <body>
+    <h1>Hello from webserver1!</h1>
+    <p>Server ID: 1</p>
+    <p>Private IP: 10.0.1.127</p>
+    <p>Listening on port: 80</p>
+  </body>
+</html>
 ```
+
+I then did the next step which was varifying the security constraints:
 
 **4:**
 
 ```bash
+# Get IPs
+WS1_FIP=$(terraform -chdir=terraform output -raw webserver1_floating_ip)
+LB_FIP=$(terraform -chdir=terraform output -raw loadbalancer_floating_ip)
+
+# This should FAIL (web server port 80 not accessible externally)
+curl -s --connect-timeout 5 "http://${WS1_FIP}:80" && echo "FAIL: WS is externally accessible!" || echo "PASS: WS port 80 blocked from external"
+
+# This should FAIL (LB port 80 not exposed)
+curl -s --connect-timeout 5 "http://${LB_FIP}:80" && echo "FAIL: LB port 80 is accessible!" || echo "PASS: LB port 80 blocked"
+
+# This should SUCCEED (LB port 8082 is open)
+curl -s --connect-timeout 5 "http://${LB_FIP}:8082" && echo "PASS: LB port 8082 accessible" || echo "FAIL: LB port 8082 not accessible"
+
+# SSH should work on all instances
+ssh -o ConnectTimeout=5 ubuntu@${WS1_FIP} "echo 'SSH to webserver1 OK'"
+ssh -o ConnectTimeout=5 ubuntu@${LB_FIP} "echo 'SSH to loadbalancer OK'"
 ```
 
-```bash
-```
-
-**5:**
-
-```bash
-```
-
-```bash
-```
-
-**6:**
-
-```bash
-```
-
-```bash
-```
-
-**7:**
-
-```bash
-```
-
-```bash
-```
-
-**8:**
-
-```bash
-```
-
-```bash
-```
-
-**9:**
-
-```bash
-```
-
-```bash
-```
-
+Everything passed! 
