@@ -31,7 +31,7 @@ ansible_user=${ANSIBLE_USER}
 ansible_ssh_private_key_file=${ANSIBLE_KEY}
 ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
 webserver_port=${WEB_SERVER_PORT}
-ls_port=${LB_PORT}
+lb_port=${LB_PORT}
 EOF
 
 echo "Inventory written to ansible/inventory.ini"

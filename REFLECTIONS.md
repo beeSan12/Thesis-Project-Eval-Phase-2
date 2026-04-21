@@ -340,6 +340,118 @@ webserver2_private_ip = "10.0.1.238"
 webserver_port = 80
 ```
 
+Running the connection test gave this output:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible -i inventory.ini all -m ping
+
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+webserver2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'loadbalancer' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+loadbalancer | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+So I proceeded with running the playbook.
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook -i inventory.ini playbook.yml
+
+
+PLAY [Configure Web Servers] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'webserver1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver1]
+[WARNING]: Host 'webserver2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [webserver2]
+
+TASK [webserver : Update apt cache] *****************************************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [webserver : Install nginx] ********************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [webserver : Remove default nginx site] ********************************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [webserver : Deploy nginx virtual host configuration] ******************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [webserver : Enable nginx virtual host] ********************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [webserver : Create web root directory] ********************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [webserver : Deploy index.html identifying this server] ****************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [webserver : Ensure nginx is started and enabled] **********************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+PLAY [Configure Load Balancer] **********************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'loadbalancer' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [loadbalancer]
+
+TASK [loadbalancer : Update apt cache] **************************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [loadbalancer : Install nginx] *****************************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [loadbalancer : Remove default nginx site] *****************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [loadbalancer : Deploy nginx load balancer configuration] **************************************************************************************************************************************************************************************
+changed: [loadbalancer]
+
+TASK [loadbalancer : Enable load balancer site] *****************************************************************************************************************************************************************************************************
+changed: [loadbalancer]
+
+TASK [loadbalancer : Ensure nginx is started and enabled] *******************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+RUNNING HANDLER [loadbalancer : Reload nginx] *******************************************************************************************************************************************************************************************************
+changed: [loadbalancer]
+
+PLAY RECAP ******************************************************************************************************************************************************************************************************************************************
+loadbalancer               : ok=8    changed=3    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver1                 : ok=9    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=9    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+```
+
+The playbook worked. Next I proceeded with testing the ip on the browser.
+
 **3:**
 
 ```bash
