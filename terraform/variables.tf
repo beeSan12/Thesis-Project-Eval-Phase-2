@@ -34,6 +34,11 @@ variable "subnet_name" {
   type        = string
 }
 
+variable "router_name" {
+  description = "Name of the router to create and connect to the subnet"
+  type        = string
+}
+
 variable "secgroup_name" {
   description = "Name of the security group to create for the web servers"
   type        = string

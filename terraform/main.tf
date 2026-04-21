@@ -1,4 +1,8 @@
-# Look up the existing private network by name.
+resource "openstack_networking_router_v2" "router" {
+  name           = var.router_name
+  admin_state_up = true
+}
+
 resource "openstack_networking_network_v2" "network" {
   name           = var.network_name
   admin_state_up = true
@@ -10,6 +14,12 @@ resource "openstack_networking_subnet_v2" "subnet" {
   cidr       = var.subnet_cidr
   ip_version = 4
 }
+
+resource "openstack_networking_router_interface_v2" "router_interface" {
+  router_id = openstack_networking_router_v2.router.id
+  subnet_id = openstack_networking_subnet_v2.subnet.id
+}
+
 
 
 # -----------------------------
@@ -45,7 +55,7 @@ resource "openstack_networking_secgroup_v2" "lb_sg" {
   name        = "lb-security-group"
   description = "Allow SSH from anywhere and expose only the public load balancer port"
 }
-  
+
 resource "openstack_networking_secgroup_rule_v2" "lb_ssh" {
   direction         = "ingress"
   ethertype         = "IPv4"
@@ -103,10 +113,10 @@ resource "openstack_networking_port_v2" "lb_port" {
 # -----------------------------
 
 resource "openstack_compute_instance_v2" "webserver1" {
-  name            = var.webserver1_name
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
+  name        = var.webserver1_name
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.web1_port.id
@@ -114,10 +124,10 @@ resource "openstack_compute_instance_v2" "webserver1" {
 }
 
 resource "openstack_compute_instance_v2" "webserver2" {
-  name            = var.webserver2_name
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
+  name        = var.webserver2_name
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.web2_port.id
@@ -125,10 +135,10 @@ resource "openstack_compute_instance_v2" "webserver2" {
 }
 
 resource "openstack_compute_instance_v2" "loadbalancer" {
-  name            = var.loadbalancer_name
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
+  name        = var.loadbalancer_name
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.lb_port.id

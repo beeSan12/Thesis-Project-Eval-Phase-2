@@ -148,10 +148,66 @@ I ran the terraform commands again.
 **3:**
 
 ```bash
+╷
+│ Warning: Deprecated Resource
+│ 
+│   with openstack_compute_floatingip_associate_v2.lb_fip_assoc,
+│   on main.tf line 149, in resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc":
+│  149: resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
+│ 
+│ use openstack_networking_floatingip_associate_v2 resource instead
+╵
+╷
+│ Error: Error waiting for instance (c3ee2960-5044-4a4d-aef6-53397f730c40) to become ready: unexpected state 'ERROR', wanted target 'ACTIVE'. last error: %!s(<nil>)
+│ 
+│   with openstack_compute_instance_v2.webserver1,
+│   on main.tf line 105, in resource "openstack_compute_instance_v2" "webserver1":
+│  105: resource "openstack_compute_instance_v2" "webserver1" {
+│ 
+╵
+╷
+│ Error: Error creating openstack_compute_floatingip_associate_v2: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers/3fbdc7d0-976a-4e32-a3eb-843c995e192b/action], error message: {"badRequest": {"code": 400, "message": "Unable to associate floating IP 194.47.170.235 to fixed IP 10.0.0.63 for instance 3fbdc7d0-976a-4e32-a3eb-843c995e192b. Error: External network 76879e07-c093-4a08-9664-c7aed800b723 is not reachable from subnet d5d1cada-5661-4af1-b3d3-ee5bb77895ea.  Therefore, cannot associate Port af098f5f-3669-44b3-a7fd-fa9d615cf720 with a Floating IP.\nNeutron server returns request_ids: ['req-adc34de0-b13a-415d-a8e1-7d337fbd214e']"}}
+│ 
+│   with openstack_compute_floatingip_associate_v2.lb_fip_assoc,
+│   on main.tf line 149, in resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc":
+│  149: resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
+│ 
+╵
 ```
 
+My subnet seems to not be connected correctly to the external ip. It was lacking a router. I checked the documentation again. It looked like this:
+
 ```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name           = "router_1"
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_network_v2" "network_1" {
+  name           = "network_1"
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet_1" {
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = "192.168.199.0/24"
+  ip_version = 4
+}
+
+resource "openstack_networking_router_interface_v2" "int_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
+
+resource "openstack_networking_router_route_v2" "router_route_1" {
+  depends_on       = ["openstack_networking_router_interface_v2.int_1"]
+  router_id        = openstack_networking_router_v2.router_1.id
+  destination_cidr = "10.0.1.0/24"
+  next_hop         = "192.168.199.254"
+}
 ```
+
+I used the router resource and the roter interface to connect the subnet to the router, and then ran the commands again.
 
 **4:**
 
