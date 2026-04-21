@@ -1,12 +1,12 @@
 # The load balancer is reachable publicly, so Ansible can SSH to it directly.
-[loadbalancer]
+[loadbalancers]
 ${lb_name} ansible_host=${lb_public_ip} private_ip=${lb_private_ip}
 
 # The web servers only have private addresses.
 # We tell Ansible to reach them through the load balancer using SSH ProxyJump.
 [web]
-${web1_name} ansible_host=${web1_ip} ansible_ssh_common_args='-o ProxyJump=${ssh_user}@${lb_public_ip}'
-${web2_name} ansible_host=${web2_ip} ansible_ssh_common_args='-o ProxyJump=${ssh_user}@${lb_public_ip}'
+${web1_name} ansible_host=${web1_ip} ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="ssh -i ${private_key} -W %h:%p ${ssh_user}@${lb_public_ip}"'
+${web2_name} ansible_host=${web2_ip} ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="ssh -i ${private_key} -W %h:%p ${ssh_user}@${lb_public_ip}"'
 
 [all:vars]
 ansible_user=${ssh_user}

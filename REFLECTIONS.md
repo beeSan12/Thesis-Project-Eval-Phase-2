@@ -247,21 +247,113 @@ resource "openstack_networking_floatingip_associate_v2" "fip_1" {
 
 So I updated it and added the external network id to the router, then ran the commands again.
 
+```bash
+
+Apply complete! Resources: 19 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+loadbalancer_floating_ip = "194.47.170.193"
+loadbalancer_private_ip = "10.0.0.4"
+webserver1_private_ip = "10.0.0.7"
+webserver2_private_ip = "10.0.0.70"
+```
+
+I then proceeded with the next steps in the instructions.
+
 **5:**
 
 ```bash
+[WARNING]: Found both group and host with same name: loadbalancer
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers] ****************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] **********************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535
+fatal: [webserver2]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535'
+  unreachable: true
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535'
+  unreachable: true
+
+PLAY RECAP **********************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
+I tried logging in to the server with my key and the floating ip and was asked to add my finger print. I did so and ran the playbook again.
+
 ```bash
+Apply complete! Resources: 19 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+loadbalancer_floating_ip = "194.47.170.235"
+loadbalancer_private_ip = "10.0.0.188"
+webserver1_private_ip = "10.0.0.62"
+webserver2_private_ip = "10.0.0.251"
 ```
 
 **6:**
 
 ```bash
+Apply complete! Resources: 19 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+loadbalancer_floating_ip = "194.47.170.110"
+loadbalancer_private_ip = "10.0.0.249"
+webserver1_private_ip = "10.0.0.203"
+webserver2_private_ip = "10.0.0.138"
 ```
 
+Running the playbook gave me the same issue over and over. 
+
 ```bash
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: community.general.yaml has been deprecated. The plugin has been superseded by the the option `result_format=yaml` in callback plugin ansible.builtin.default from ansible-core 2.13 onwards. This feature will be removed from collection 'community.general' version 12.0.0.
+
+PLAY [Configure web servers] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535
+fatal: [webserver2]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535'
+  unreachable: true
+fatal: [webserver1]: UNREACHABLE! => changed=false 
+  msg: 'Task failed: Failed to connect to the host via ssh: Connection closed by UNKNOWN port 65535'
+  unreachable: true
+
+PLAY RECAP ******************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
 ```
+
+debugging the ip's looked like this:
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % ssh -J ubuntu@194.47.170.110 -i ~/.ssh/keyfile ubuntu@10.0.0.203
+ubuntu@194.47.170.110: Permission denied (publickey).
+Connection closed by UNKNOWN port 65535
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % ssh -J ubuntu@194.47.170.110 -i ~/.ssh/keyfile ubuntu@10.0.0.138
+ubuntu@194.47.170.110: Permission denied (publickey).
+Connection closed by UNKNOWN port 65535
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % 
+```
+
+After discussing with GPT I found out that the ansible inventory was not correctly configured, it was using ProxyJump and not ProxyCommand, it was not using the correct key either. So I updated it to this:
+
+```bash
+[web]
+${web1_name} ansible_host=${web1_ip} ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="ssh -i ${private_key} -W %h:%p ${ssh_user}@${lb_public_ip}"'
+${web2_name} ansible_host=${web2_ip} ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ProxyCommand="ssh -i ${private_key} -W %h:%p ${ssh_user}@${lb_public_ip}"'
+
+```
+
+And ran terraform apply and the playbook again.
 
 **7:**
 

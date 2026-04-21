@@ -1,12 +1,13 @@
+
 resource "openstack_networking_router_v2" "router" {
-  name           = var.router_name
-  admin_state_up = true
+  name                = var.router_name
+  admin_state_up      = "true"
   external_network_id = var.external_network_id
 }
 
 resource "openstack_networking_network_v2" "network" {
   name           = var.network_name
-  admin_state_up = true
+  admin_state_up = "true"
 }
 
 resource "openstack_networking_subnet_v2" "subnet" {
@@ -93,6 +94,7 @@ resource "openstack_networking_port_v2" "web2_port" {
   name               = "${var.webserver2_name}-port"
   network_id         = openstack_networking_network_v2.network.id
   security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
   fixed_ip {
     subnet_id = openstack_networking_subnet_v2.subnet.id
   }
@@ -112,10 +114,11 @@ resource "openstack_networking_port_v2" "lb_port" {
 # -----------------------------
 
 resource "openstack_compute_instance_v2" "webserver1" {
-  name        = var.webserver1_name
-  image_name  = var.image_name
-  flavor_name = var.flavor_name
-  key_pair    = var.keypair_name
+  name         = var.webserver1_name
+  image_name   = var.image_name
+  flavor_name  = var.flavor_name
+  key_pair     = var.keypair_name
+  config_drive = true
 
   network {
     port = openstack_networking_port_v2.web1_port.id
@@ -123,10 +126,11 @@ resource "openstack_compute_instance_v2" "webserver1" {
 }
 
 resource "openstack_compute_instance_v2" "webserver2" {
-  name        = var.webserver2_name
-  image_name  = var.image_name
-  flavor_name = var.flavor_name
-  key_pair    = var.keypair_name
+  name         = var.webserver2_name
+  image_name   = var.image_name
+  flavor_name  = var.flavor_name
+  key_pair     = var.keypair_name
+  config_drive = true
 
   network {
     port = openstack_networking_port_v2.web2_port.id
@@ -157,7 +161,7 @@ resource "openstack_networking_floatingip_v2" "lb_fip" {
 
 resource "openstack_networking_floatingip_associate_v2" "lb_fip_assoc" {
   floating_ip = openstack_networking_floatingip_v2.lb_fip.address
-  port_id       = openstack_networking_port_v2.lb_port.id
+  port_id     = openstack_networking_port_v2.lb_port.id
 }
 
 # -----------------------------
