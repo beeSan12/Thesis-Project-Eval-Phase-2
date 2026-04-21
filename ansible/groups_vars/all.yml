@@ -5,4 +5,4 @@ lb_port: 8082
 
 # SSH user for the instances (depends on image)
 ansible_user: ubuntu
-ansible_ssh_common_args: '-o StrictHostKeyChecking=no'
+ansible_ssh_common_args: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

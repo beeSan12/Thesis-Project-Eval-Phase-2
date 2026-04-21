@@ -18,6 +18,16 @@ variable "keypair_name" {
   type        = string
 }
 
+variable "ansible_user" {
+  description = "Username for Ansible SSH connections"
+  type        = string
+}
+
+variable "private_key_path" {
+  description = "Path to the private SSH key file"
+  type        = string
+}
+
 variable "internal_network_cidr" {
   description = "CIDR block for the internal network"
   type        = string

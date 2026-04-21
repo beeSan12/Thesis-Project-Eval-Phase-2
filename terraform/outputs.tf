@@ -42,3 +42,11 @@ output "lb_url" {
   description = "URL to access the load-balanced application"
   value       = "http://${openstack_networking_floatingip_v2.lb_fip.address}:${var.lb_port}"
 }
+
+output "ansible_private_key_path" {
+  value = var.private_key_path
+}
+
+output "ansible_user" {
+  value = var.ansible_user
+}

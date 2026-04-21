@@ -10,7 +10,7 @@
     - webserver
 
 - name: Configure Load Balancer
-  hosts: loadbalancer
+  hosts: loadbalancers
   become: true
   roles:
     - loadbalancer
