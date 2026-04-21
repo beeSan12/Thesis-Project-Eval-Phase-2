@@ -304,10 +304,55 @@ GPT suggested I's create two ports that has the security groups attached, for ea
 **5:**
 
 ```bash
+ Error: Error creating openstack_networking_secgroup_rule_v2: Expected HTTP response code [201 202] when accessing [POST https://cumulus.lnu.se:9696/v2.0/security-group-rules], but got 409 instead
+│ {"NeutronError": {"type": "SecurityGroupRuleExists", "message": "Security group rule already exists. Rule id is 67735d4f-fdcd-440a-8d91-616e06ddbdbc.", "detail": ""}}
+│ 
+│   with openstack_networking_secgroup_rule_v2.web_egress_all,
+│   on main.tf line 48, in resource "openstack_networking_secgroup_rule_v2" "web_egress_all":
+│   48: resource "openstack_networking_secgroup_rule_v2" "web_egress_all" {
+│ 
+╵
+╷
+│ Error: Error creating openstack_networking_secgroup_rule_v2: Expected HTTP response code [201 202] when accessing [POST https://cumulus.lnu.se:9696/v2.0/security-group-rules], but got 409 instead
+│ {"NeutronError": {"type": "SecurityGroupRuleExists", "message": "Security group rule already exists. Rule id is a7a8fd43-478b-4c4b-9fbc-632efcf04a93.", "detail": ""}}
+│ 
+│   with openstack_networking_secgroup_rule_v2.lb_egress_all,
+│   on main.tf line 54, in resource "openstack_networking_secgroup_rule_v2" "lb_egress_all":
+│   54: resource "openstack_networking_secgroup_rule_v2" "lb_egress_all" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port a919b0b4-b16a-4e2c-8f46-8fc951e469d2 requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.web1,
+│   on main.tf line 113, in resource "openstack_compute_instance_v2" "web1":
+│  113: resource "openstack_compute_instance_v2" "web1" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port 995396c7-adbe-4afe-b455-6b172bb51c81 requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.web2,
+│   on main.tf line 125, in resource "openstack_compute_instance_v2" "web2":
+│  125: resource "openstack_compute_instance_v2" "web2" {
+│ 
 ```
 
+The egress rules were unnecessary so I removed them. Also I mapped the web servers ports fixed IP's to the sub net id just as the port for the loadbalancer. Also I removed the hardcoded cidr for the subnet and used the variable instead. I updated the cidr variables to use the same _"192.168.199.0/24"_ since they didn't match before.
+
 ```bash
+Apply complete! Resources: 2 added, 0 changed, 2 destroyed.
+
+Outputs:
+
+load_balancer_url = "http://194.47.171.15:8082"
+loadbalancer_private_ip = "192.168.199.10"
+loadbalancer_public_ip = "194.47.171.15"
+webserver1_private_ip = "192.168.199.237"
+webserver2_private_ip = "192.168.199.163"
 ```
+
+I then ran the ansible playbook _ansible-playbook site.yml_
 
 **6:**
 

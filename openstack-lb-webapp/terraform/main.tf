@@ -6,7 +6,7 @@ resource "openstack_networking_network_v2" "network" {
 resource "openstack_networking_subnet_v2" "subnet" {
   name       = var.subnet_name
   network_id = openstack_networking_network_v2.network.id
-  cidr       = "192.168.199.0/24"
+  cidr       = var.private_subnet_cidr
   ip_version = 4
 }
 
@@ -44,19 +44,6 @@ resource "openstack_networking_secgroup_rule_v2" "web_http_internal_ingress" {
   remote_ip_prefix  = var.private_subnet_cidr
   security_group_id = openstack_networking_secgroup_v2.web_sg.id
 }
-
-resource "openstack_networking_secgroup_rule_v2" "web_egress_all" {
-  direction         = "egress"
-  ethertype         = "IPv4"
-  security_group_id = openstack_networking_secgroup_v2.web_sg.id
-}
-
-resource "openstack_networking_secgroup_rule_v2" "lb_egress_all" {
-  direction         = "egress"
-  ethertype         = "IPv4"
-  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
-}
-
 
 resource "openstack_networking_secgroup_v2" "lb_sg" {
   name        = var.lb_sg_name
@@ -100,6 +87,10 @@ resource "openstack_networking_port_v2" "web1_port" {
   network_id         = openstack_networking_network_v2.network.id
   admin_state_up     = true
   security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
 }
 
 resource "openstack_networking_port_v2" "web2_port" {
@@ -108,14 +99,16 @@ resource "openstack_networking_port_v2" "web2_port" {
   admin_state_up     = true
   security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
 
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
+  }
 }
 
 resource "openstack_compute_instance_v2" "web1" {
-  name            = var.instance_names.web1
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
-  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
+  name        = var.instance_names.web1
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.web1_port.id
@@ -123,11 +116,10 @@ resource "openstack_compute_instance_v2" "web1" {
 }
 
 resource "openstack_compute_instance_v2" "web2" {
-  name            = var.instance_names.web2
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
-  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
+  name        = var.instance_names.web2
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.web2_port.id
@@ -135,11 +127,10 @@ resource "openstack_compute_instance_v2" "web2" {
 }
 
 resource "openstack_compute_instance_v2" "lb" {
-  name            = var.instance_names.lb
-  image_name      = var.image_name
-  flavor_name     = var.flavor_name
-  key_pair        = var.keypair_name
-  security_groups = [openstack_networking_secgroup_v2.lb_sg.name]
+  name        = var.instance_names.lb
+  image_name  = var.image_name
+  flavor_name = var.flavor_name
+  key_pair    = var.keypair_name
 
   network {
     port = openstack_networking_port_v2.port.id
@@ -156,9 +147,9 @@ resource "openstack_compute_floatingip_associate_v2" "lb_fip_assoc" {
 }
 
 locals {
-  web1_private_ip = openstack_compute_instance_v2.web1.network[0].fixed_ip_v4
-  web2_private_ip = openstack_compute_instance_v2.web2.network[0].fixed_ip_v4
-  lb_private_ip   = openstack_compute_instance_v2.lb.network[0].fixed_ip_v4
+  web1_private_ip = openstack_networking_port_v2.web1_port.all_fixed_ips[0]
+  web2_private_ip = openstack_networking_port_v2.web2_port.all_fixed_ips[0]
+  lb_private_ip   = openstack_networking_port_v2.port.all_fixed_ips[0]
   lb_public_ip    = openstack_networking_floatingip_v2.lb_fip.address
 }
 
