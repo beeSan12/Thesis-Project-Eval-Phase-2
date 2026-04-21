@@ -299,6 +299,7 @@ Skipping callback 'default', as we already have a stdout callback.
 Skipping callback 'oneline', as we already have a stdout callback.
 ```
 
+GPT suggested I's create two ports that has the security groups attached, for each web, just as the loadbalancer already has, and attach the ports to the instances. I should also add explicit egress rules, for the loadbalancer and the webservers, I currently only have ingress rules for ssh. So I did so. I ran terraform destroy and then apply again.
 
 **5:**
 

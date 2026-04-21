@@ -61,6 +61,16 @@ variable "port_name" {
   type        = string
 }
 
+variable "web1_port_name" {
+  description = "Name of the port to create for web server 1"
+  type        = string
+}
+
+variable "web2_port_name" {
+  description = "Name of the port to create for web server 2"
+  type        = string
+}
+
 variable "private_subnet_cidr" {
   description = "CIDR of the private subnet"
   type        = string

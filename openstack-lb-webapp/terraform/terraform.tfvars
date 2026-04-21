@@ -15,6 +15,8 @@ ssh_allowed_cidr      = "203.0.113.10/32"
 web_sg_name           = "sg-gpt-raw"
 lb_sg_name            = "lg_sg_gpt_raw"
 port_name             = "port-gpt-raw"
+web1_port_name        = "port1"
+web2_port_name        = "port2"
 router_name           = "router-gpt-raw"
 
 ssh_private_key_path  = "~/.ssh/keyfile"

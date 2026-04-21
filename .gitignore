@@ -1,0 +1,5 @@
+*.tfvars
+
+*/*.tfvars
+
+openstack-lb-webapp/terraform/terraform.tfvars

@@ -45,6 +45,19 @@ resource "openstack_networking_secgroup_rule_v2" "web_http_internal_ingress" {
   security_group_id = openstack_networking_secgroup_v2.web_sg.id
 }
 
+resource "openstack_networking_secgroup_rule_v2" "web_egress_all" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_egress_all" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+
 resource "openstack_networking_secgroup_v2" "lb_sg" {
   name        = var.lb_sg_name
   description = "Security group for load balancer"
@@ -82,6 +95,21 @@ resource "openstack_networking_port_v2" "port" {
   }
 }
 
+resource "openstack_networking_port_v2" "web1_port" {
+  name               = var.web1_port_name
+  network_id         = openstack_networking_network_v2.network.id
+  admin_state_up     = true
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+}
+
+resource "openstack_networking_port_v2" "web2_port" {
+  name               = var.web2_port_name
+  network_id         = openstack_networking_network_v2.network.id
+  admin_state_up     = true
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
+}
+
 resource "openstack_compute_instance_v2" "web1" {
   name            = var.instance_names.web1
   image_name      = var.image_name
@@ -90,7 +118,7 @@ resource "openstack_compute_instance_v2" "web1" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.web1_port.id
   }
 }
 
@@ -102,7 +130,7 @@ resource "openstack_compute_instance_v2" "web2" {
   security_groups = [openstack_networking_secgroup_v2.web_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.web2_port.id
   }
 }
 
