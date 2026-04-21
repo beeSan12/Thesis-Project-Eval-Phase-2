@@ -10,9 +10,10 @@
 
   tasks:
     - name: Install nginx on web servers
-      ansible.builtin.package:
+      ansible.builtin.apt:
         name: nginx
         state: present
+        update_cache: true
 
     - name: Deploy distinct HTML landing page
       ansible.builtin.template:
@@ -73,9 +74,10 @@
   become: true
   tasks:
     - name: Install nginx on load balancer
-      ansible.builtin.package:
+      ansible.builtin.apt:
         name: nginx
         state: present
+        update_cache: true
 
     - name: Remove default nginx site symlink so port 80 is not exposed accidentally
       ansible.builtin.file:
@@ -93,7 +95,6 @@
         owner: root
         group: root
         mode: '0644'
-        validate: 'nginx -t -c %s'
       notify: restart nginx
 
     - name: Ensure nginx service is enabled and started on load balancer

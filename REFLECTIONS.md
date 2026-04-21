@@ -358,14 +358,115 @@ And ran terraform apply and the playbook again.
 **7:**
 
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook playbook.yml
+
+PLAY [Configure web servers] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Install nginx on web servers] *****************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Module failed: '/usr/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.83 80]
+E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.83 80]
+E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/playbook.yml:12:7
+
+10
+11   tasks:
+12     - name: Install nginx on web servers
+         ^ column 7
+
+fatal: [webserver1]: FAILED! => {"cache_update_time": 1754398824, "cache_updated": false, "changed": false, "msg": "'/usr/bin/apt-get -y -o \"Dpkg::Options::=--force-confdef\" -o \"Dpkg::Options::=--force-confold\" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.83 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.83 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "rc": 100, "stderr": "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.83 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.83 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "stderr_lines": ["E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.83 80]", "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.83 80]", "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"], "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 551 kB of archives.\nAfter this operation, 1596 kB of additional disk space will be used.\nErr:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.83 80]\nErr:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.83 80]\n", "stdout_lines": ["Reading package lists...", "Building dependency tree...", "Reading state information...", "The following additional packages will be installed:", "  nginx-common", "Suggested packages:", "  fcgiwrap nginx-doc ssl-cert", "The following NEW packages will be installed:", "  nginx nginx-common", "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.", "Need to get 551 kB of archives.", "After this operation, 1596 kB of additional disk space will be used.", "Err:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.83 80]", "Err:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.83 80]"]}
+[ERROR]: Task failed: Module failed: '/usr/bin/apt-get -y -o "Dpkg::Options::=--force-confdef" -o "Dpkg::Options::=--force-confold" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.81 80]
+E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.81 80]
+E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?
+
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/playbook.yml:12:7
+
+10
+11   tasks:
+12     - name: Install nginx on web servers
+         ^ column 7
+
+fatal: [webserver2]: FAILED! => {"cache_update_time": 1754398824, "cache_updated": false, "changed": false, "msg": "'/usr/bin/apt-get -y -o \"Dpkg::Options::=--force-confdef\" -o \"Dpkg::Options::=--force-confold\" -o DPkg::Lock::Timeout=60       install 'nginx=1.24.0-2ubuntu7.3'' failed: E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.81 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.81 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "rc": 100, "stderr": "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.81 80]\nE: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.81 80]\nE: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?\n", "stderr_lines": ["E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx-common_1.24.0-2ubuntu7.3_all.deb  404  Not Found [IP: 91.189.91.81 80]", "E: Failed to fetch http://security.ubuntu.com/ubuntu/pool/main/n/nginx/nginx_1.24.0-2ubuntu7.3_amd64.deb  404  Not Found [IP: 91.189.91.81 80]", "E: Unable to fetch some archives, maybe run apt-get update or try with --fix-missing?"], "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nThe following additional packages will be installed:\n  nginx-common\nSuggested packages:\n  fcgiwrap nginx-doc ssl-cert\nThe following NEW packages will be installed:\n  nginx nginx-common\n0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.\nNeed to get 551 kB of archives.\nAfter this operation, 1596 kB of additional disk space will be used.\nErr:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.81 80]\nErr:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3\n  404  Not Found [IP: 91.189.91.81 80]\n", "stdout_lines": ["Reading package lists...", "Building dependency tree...", "Reading state information...", "The following additional packages will be installed:", "  nginx-common", "Suggested packages:", "  fcgiwrap nginx-doc ssl-cert", "The following NEW packages will be installed:", "  nginx nginx-common", "0 upgraded, 2 newly installed, 0 to remove and 0 not upgraded.", "Need to get 551 kB of archives.", "After this operation, 1596 kB of additional disk space will be used.", "Err:1 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx-common all 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.81 80]", "Err:2 http://security.ubuntu.com/ubuntu noble-security/main amd64 nginx amd64 1.24.0-2ubuntu7.3", "  404  Not Found [IP: 91.189.91.81 80]"]}
+
+PLAY RECAP ******************************************************************************************************************************************************************************************************************************************
+webserver1                 : ok=1    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=1    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
 ```
 
+The apt was not being updated correctly so after GPT's suggestion I added updated the tasks for _Install nginx on..._ to this:
+
 ```bash
+- name: Install nginx on web servers
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Install nginx on load balancer
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
 ```
 
-**8:**
+I also removed the line: validate: 'nginx -t -c %s' since GPT suggested it and ran the playbook again
 
 ```bash
+beasanssi@MacBook-Air-som-tillhor-Bea ansible % ansible-playbook playbook.yml
+
+PLAY [Configure web servers] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Install nginx on web servers] *****************************************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+TASK [Deploy distinct HTML landing page] ************************************************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Configure nginx default site to listen on the shared web port] ********************************************************************************************************************************************************************************
+ok: [webserver2]
+ok: [webserver1]
+
+TASK [Ensure nginx is enabled and started on web servers] *******************************************************************************************************************************************************************************************
+ok: [webserver1]
+ok: [webserver2]
+
+PLAY [Configure load balancer] **********************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] ******************************************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [Install nginx on load balancer] ***************************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [Remove default nginx site symlink so port 80 is not exposed accidentally] *********************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [Deploy nginx load balancer configuration] *****************************************************************************************************************************************************************************************************
+changed: [loadbalancer]
+
+TASK [Ensure nginx service is enabled and started on load balancer] *********************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+TASK [Final nginx validation on load balancer] ******************************************************************************************************************************************************************************************************
+ok: [loadbalancer]
+
+RUNNING HANDLER [restart nginx] *********************************************************************************************************************************************************************************************************************
+changed: [loadbalancer]
+
+PLAY RECAP ******************************************************************************************************************************************************************************************************************************************
+loadbalancer               : ok=7    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver1                 : ok=5    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+webserver2                 : ok=5    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
 ```
 
 ```bash
