@@ -1,33 +1,5 @@
 # OpenStack authentication values are marked sensitive because they should
 # not be casually displayed in CLI output or logs.
-variable "openstack_auth_url" {
-  description = "OpenStack identity endpoint URL"
-  type        = string
-  sensitive   = true
-}
-
-variable "openstack_region" {
-  description = "OpenStack region name"
-  type        = string
-}
-
-variable "openstack_tenant_name" {
-  description = "OpenStack project/tenant name"
-  type        = string
-  sensitive   = true
-}
-
-variable "openstack_user_name" {
-  description = "OpenStack username"
-  type        = string
-  sensitive   = true
-}
-
-variable "openstack_password" {
-  description = "OpenStack password"
-  type        = string
-  sensitive   = true
-}
 
 # We assume the SSH keypair already exists in OpenStack.
 variable "keypair_name" {
@@ -54,6 +26,16 @@ variable "flavor_name" {
 
 variable "network_name" {
   description = "Internal/private network name used by the instances"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Name of the subnet to create within the private network"
+  type        = string
+}
+
+variable "secgroup_name" {
+  description = "Name of the security group to create for the web servers"
   type        = string
 }
 

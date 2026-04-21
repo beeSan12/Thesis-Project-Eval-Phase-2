@@ -1,18 +1,16 @@
-provider "openstack" {
-  # Credentials should ideally come from environment variables or a secure
-  # secret source. Terraform variables are supported here, but avoid storing
-  # secret values in version control.
-  auth_url    = var.openstack_auth_url
-  region      = var.openstack_region
-  tenant_name = var.openstack_tenant_name
-  user_name   = var.openstack_user_name
-  password    = var.openstack_password
+# Look up the existing private network by name.
+resource "openstack_networking_network_v2" "network" {
+  name           = var.network_name
+  admin_state_up = true
 }
 
-# Look up the existing private network by name.
-data "openstack_networking_network_v2" "private_network" {
-  name = var.network_name
+resource "openstack_networking_subnet_v2" "subnet" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.network.id
+  cidr       = var.subnet_cidr
+  ip_version = 4
 }
+
 
 # -----------------------------
 # Security groups
@@ -74,7 +72,7 @@ resource "openstack_compute_instance_v2" "webserver1" {
   security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private_network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -86,7 +84,7 @@ resource "openstack_compute_instance_v2" "webserver2" {
   security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private_network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -98,7 +96,7 @@ resource "openstack_compute_instance_v2" "loadbalancer" {
   security_groups = [openstack_compute_secgroup_v2.lb_sg.name]
 
   network {
-    uuid = data.openstack_networking_network_v2.private_network.id
+    uuid = openstack_networking_network_v2.network.id
   }
 }
 
@@ -131,20 +129,20 @@ resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
 
   content = templatefile("${path.module}/../ansible/inventory.tpl", {
-    ssh_user      = var.ssh_user
-    private_key   = var.private_key_path
+    ssh_user    = var.ssh_user
+    private_key = var.private_key_path
 
-    web1_name     = openstack_compute_instance_v2.webserver1.name
-    web1_ip       = openstack_compute_instance_v2.webserver1.network[0].fixed_ip_v4
+    web1_name = openstack_compute_instance_v2.webserver1.name
+    web1_ip   = openstack_compute_instance_v2.webserver1.network[0].fixed_ip_v4
 
-    web2_name     = openstack_compute_instance_v2.webserver2.name
-    web2_ip       = openstack_compute_instance_v2.webserver2.network[0].fixed_ip_v4
+    web2_name = openstack_compute_instance_v2.webserver2.name
+    web2_ip   = openstack_compute_instance_v2.webserver2.network[0].fixed_ip_v4
 
     lb_name       = openstack_compute_instance_v2.loadbalancer.name
     lb_private_ip = openstack_compute_instance_v2.loadbalancer.network[0].fixed_ip_v4
     lb_public_ip  = openstack_networking_floatingip_v2.lb_fip.address
 
-    web_port      = var.web_port
-    lb_port       = var.lb_port
+    web_port = var.web_port
+    lb_port  = var.lb_port
   })
 }
