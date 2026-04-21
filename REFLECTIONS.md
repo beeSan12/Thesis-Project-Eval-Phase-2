@@ -122,10 +122,28 @@ So I used it as a base and added it to the main tf file. I asked gpt if it looke
 │ 
 ```
 
-So I used it as a base and added it to the main tf file. I asked gpt if it looked okey and it suggested that since I also created a port for each instance since I have two webservers and a loadbalancer. So I did. 
+Just as GPT suggested earlier _compute_ should not be used, only networking. This is also what the documentation said. So I updated my Security Groups section and added ports to the instances, the two webs and the floating IP. The documentation said to use sec groups like this:
 
 ```bash
+resource "openstack_networking_secgroup_v2" "secgroup_1" {
+  name        = "secgroup_1"
+  description = "My neutron security group"
+}
+
+resource "openstack_networking_secgroup_rule_v2" "secgroup_rule_1" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.secgroup_1.id
+}
 ```
+
+I then added the ports, just as the documentation previously said, and connected the instances network section to them.
+
+I ran the terraform commands again.
 
 **3:**
 

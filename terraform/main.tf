@@ -16,47 +16,85 @@ resource "openstack_networking_subnet_v2" "subnet" {
 # Security groups
 # -----------------------------
 
-resource "openstack_compute_secgroup_v2" "web_sg" {
-  name        = "web-security-group"
+resource "openstack_networking_secgroup_v2" "web_sg" {
+  name        = var.secgroup_name
   description = "Allow SSH from anywhere and HTTP only from the internal subnet"
+}
 
-  # SSH is open so administrators (or the bastion-assisted Ansible run) can manage the host.
-  rule {
-    from_port   = 22
-    to_port     = 22
-    ip_protocol = "tcp"
-    cidr        = "0.0.0.0/0"
-  }
+resource "openstack_networking_secgroup_rule_v2" "web_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
 
-  # IMPORTANT:
-  # Backend web servers should NOT be directly reachable from external networks.
-  # This rule only permits the internal subnet to access the web service.
-  rule {
-    from_port   = var.web_port
-    to_port     = var.web_port
-    ip_protocol = "tcp"
-    cidr        = var.subnet_cidr
+resource "openstack_networking_secgroup_rule_v2" "web_http_internal" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = var.web_port
+  port_range_max    = var.web_port
+  remote_ip_prefix  = var.subnet_cidr
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_v2" "lb_sg" {
+  name        = "lb-security-group"
+  description = "Allow SSH from anywhere and expose only the public load balancer port"
+}
+  
+resource "openstack_networking_secgroup_rule_v2" "lb_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_public" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = var.lb_port
+  port_range_max    = var.lb_port
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+# -----------------------------
+# Ports
+# -----------------------------
+
+resource "openstack_networking_port_v2" "web1_port" {
+  name               = "${var.webserver1_name}-port"
+  network_id         = openstack_networking_network_v2.network.id
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
   }
 }
 
-resource "openstack_compute_secgroup_v2" "lb_sg" {
-  name        = "lb-security-group"
-  description = "Allow SSH from anywhere and expose only the public load balancer port"
-
-  rule {
-    from_port   = 22
-    to_port     = 22
-    ip_protocol = "tcp"
-    cidr        = "0.0.0.0/0"
+resource "openstack_networking_port_v2" "web2_port" {
+  name               = "${var.webserver2_name}-port"
+  network_id         = openstack_networking_network_v2.network.id
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
   }
+}
 
-  # The load balancer listens publicly on 8082 (or whatever lb_port is set to).
-  # We intentionally do NOT open port 80 here.
-  rule {
-    from_port   = var.lb_port
-    to_port     = var.lb_port
-    ip_protocol = "tcp"
-    cidr        = "0.0.0.0/0"
+resource "openstack_networking_port_v2" "lb_port" {
+  name               = "${var.loadbalancer_name}-port"
+  network_id         = openstack_networking_network_v2.network.id
+  security_group_ids = [openstack_networking_secgroup_v2.lb_sg.id]
+  fixed_ip {
+    subnet_id = openstack_networking_subnet_v2.subnet.id
   }
 }
 
@@ -69,10 +107,9 @@ resource "openstack_compute_instance_v2" "webserver1" {
   image_name      = var.image_name
   flavor_name     = var.flavor_name
   key_pair        = var.keypair_name
-  security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.web1_port.id
   }
 }
 
@@ -81,10 +118,9 @@ resource "openstack_compute_instance_v2" "webserver2" {
   image_name      = var.image_name
   flavor_name     = var.flavor_name
   key_pair        = var.keypair_name
-  security_groups = [openstack_compute_secgroup_v2.web_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.web2_port.id
   }
 }
 
@@ -93,10 +129,9 @@ resource "openstack_compute_instance_v2" "loadbalancer" {
   image_name      = var.image_name
   flavor_name     = var.flavor_name
   key_pair        = var.keypair_name
-  security_groups = [openstack_compute_secgroup_v2.lb_sg.name]
 
   network {
-    uuid = openstack_networking_network_v2.network.id
+    port = openstack_networking_port_v2.lb_port.id
   }
 }
 
