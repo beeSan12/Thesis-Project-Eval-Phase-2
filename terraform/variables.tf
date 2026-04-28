@@ -1,32 +1,3 @@
-variable "auth_url" {
-  description = "OpenStack Identity endpoint"
-  type        = string
-  sensitive   = true
-}
-
-variable "region" {
-  description = "OpenStack region"
-  type        = string
-}
-
-variable "tenant_name" {
-  description = "OpenStack project/tenant name"
-  type        = string
-  sensitive   = true
-}
-
-variable "user_name" {
-  description = "OpenStack username"
-  type        = string
-  sensitive   = true
-}
-
-variable "password" {
-  description = "OpenStack password"
-  type        = string
-  sensitive   = true
-}
-
 variable "domain_name" {
   description = "OpenStack domain name"
   type        = string

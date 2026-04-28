@@ -1,11 +1,4 @@
-provider "openstack" {
-  auth_url    = var.auth_url
-  region      = var.region
-  tenant_name = var.tenant_name
-  user_name   = var.user_name
-  password    = var.password
-  domain_name = var.domain_name
-}
+provider "openstack" {}
 
 data "openstack_networking_network_v2" "internal" {
   name = var.internal_network_name
