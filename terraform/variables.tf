@@ -14,6 +14,21 @@ variable "internal_network_name" {
   type        = string
 }
 
+variable "subnet_name" {
+  description = "Name of the subnet to create"
+  type        = string
+}
+
+variable "port_name" {
+  description = "Name of the port to create"
+  type        = string
+}
+
+variable "instance_name" {
+  description = "Name of the instance to create"
+  type        = string
+}
+
 variable "internal_subnet_cidr" {
   description = "CIDR of the internal network"
   type        = string

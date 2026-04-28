@@ -1,11 +1,40 @@
 provider "openstack" {}
 
-data "openstack_networking_network_v2" "internal" {
-  name = var.internal_network_name
-}
-
 data "openstack_networking_network_v2" "external" {
   name = var.external_network_name
+}
+
+resource "openstack_networking_network_v2" "network_1" {
+  name           = var.internal_network_name
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet_1" {
+  name       = var.subnet_name
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = var.internal_subnet_cidr
+  ip_version = 4
+}
+
+resource "openstack_networking_port_v2" "port_1" {
+  name               = var.port_name
+  network_id         = openstack_networking_network_v2.network_1.id
+  admin_state_up     = "true"
+  security_group_ids = [openstack_networking_secgroup_v2.web_sg.id]
+
+  fixed_ip {
+    subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+    ip_address = "192.168.199.10"
+  }
+}
+
+resource "openstack_compute_instance_v2" "instance_1" {
+  name            = var.instance_name
+  security_groups = [openstack_networking_secgroup_v2.web_sg.name]
+
+  network {
+    port = openstack_networking_port_v2.port_1.id
+  }
 }
 
 # -------------------------
@@ -164,7 +193,7 @@ resource "openstack_networking_secgroup_rule_v2" "nfs_udp_111" {
 resource "openstack_networking_port_v2" "web_ports" {
   count      = var.web_instance_count
   name       = "${var.instance_name_prefix}-web-port-${count.index + 1}"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network_1.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.web_sg.id
@@ -173,7 +202,7 @@ resource "openstack_networking_port_v2" "web_ports" {
 
 resource "openstack_networking_port_v2" "lb_port" {
   name       = "${var.instance_name_prefix}-lb-port"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network_1.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.lb_sg.id
@@ -182,7 +211,7 @@ resource "openstack_networking_port_v2" "lb_port" {
 
 resource "openstack_networking_port_v2" "nfs_port" {
   name       = "${var.instance_name_prefix}-nfs-port"
-  network_id = data.openstack_networking_network_v2.internal.id
+  network_id = openstack_networking_network_v2.network_1.id
 
   security_group_ids = [
     openstack_networking_secgroup_v2.nfs_sg.id

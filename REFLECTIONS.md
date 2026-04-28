@@ -103,13 +103,142 @@ I removed the variables from provider "openstack" in main.tf since I sourced the
 Success! The configuration is valid.
 ```
 
+Next step was to run _terraform apply -auto-approve_
+
 **3:**
 
 ```bash
+╷
+│ Warning: Value for undeclared variable
+│ 
+│ The root module does not declare a variable named "user_name" but a value was found in file "terraform.tfvars". If you meant to use this value, add a "variable" block to the configuration.
+│ 
+│ To silence these warnings, use TF_VAR_... environment variables to provide certain "global" settings to all configurations in your organization. To reduce the verbosity of these warnings, use the -compact-warnings option.
+╵
+╷
+│ Warning: Value for undeclared variable
+│ 
+│ The root module does not declare a variable named "region" but a value was found in file "terraform.tfvars". If you meant to use this value, add a "variable" block to the configuration.
+│ 
+│ To silence these warnings, use TF_VAR_... environment variables to provide certain "global" settings to all configurations in your organization. To reduce the verbosity of these warnings, use the -compact-warnings option.
+╵
+╷
+│ Warning: Values for undeclared variables
+│ 
+│ In addition to the other similar warnings shown, 1 other variable(s) defined without being declared.
+╵
+╷
+│ Warning: Argument is deprecated
+│ 
+│   with provider["registry.terraform.io/terraform-provider-openstack/openstack"],
+│   on main.tf line 1, in provider "openstack":
+│    1: provider "openstack" {}
+│ 
+│ Users not using loadbalancer resources can ignore this message. Support for neutron-lbaas will be removed on next major release. Octavia will be the only supported method for loadbalancer resources. Users using octavia will have to remove
+│ 'use_octavia' option from the provider configuration block. Users using neutron-lbaas will have to migrate/upgrade to octavia.
+╵
+╷
+│ Error: Your query returned no results. Please change your search criteria and try again.
+│ 
+│   with data.openstack_networking_network_v2.internal,
+│   on main.tf line 3, in data "openstack_networking_network_v2" "internal":
+│    3: data "openstack_networking_network_v2" "internal" {
+│ 
+╵
+╷
+│ Error: Your query returned no results. Please change your search criteria and try again.
+│ 
+│   with data.openstack_networking_network_v2.external,
+│   on main.tf line 7, in data "openstack_networking_network_v2" "external":
+│    7: data "openstack_networking_network_v2" "external" {
+│ 
+╵
 ```
 
+I removed the variables from tfvars since they are already sourced. The remaining issue is that the main file was not creating an internal network, it was assuming this already exists. Which it dosn't. I checked the documentation on _registry.terraform.io_ to add this resource. The documentation looked like this:
+
 ```bash
+esource "openstack_networking_network_v2" "network_1" {
+  name           = "network_1"
+  admin_state_up = "true"
+}
+
+resource "openstack_networking_subnet_v2" "subnet_1" {
+  name       = "subnet_1"
+  network_id = openstack_networking_network_v2.network_1.id
+  cidr       = "192.168.199.0/24"
+  ip_version = 4
+}
+
+resource "openstack_networking_secgroup_v2" "secgroup_1" {
+  name        = "secgroup_1"
+  description = "a security group"
+}
+
+resource "openstack_networking_secgroup_rule_v2" "secgroup_rule_1" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = "0.0.0.0/0"
+  security_group_id = openstack_networking_secgroup_v2.secgroup_1.id
+}
+
+resource "openstack_networking_port_v2" "port_1" {
+  name               = "port_1"
+  network_id         = openstack_networking_network_v2.network_1.id
+  admin_state_up     = "true"
+  security_group_ids = [openstack_networking_secgroup_v2.secgroup_1.id]
+
+  fixed_ip {
+    subnet_id  = openstack_networking_subnet_v2.subnet_1.id
+    ip_address = "192.168.199.10"
+  }
+}
+
+resource "openstack_compute_instance_v2" "instance_1" {
+  name            = "instance_1"
+  security_groups = [openstack_networking_secgroup_v2.secgroup_1.name]
+
+  network {
+    port = openstack_networking_port_v2.port_1.id
+  }
+}
 ```
+
+So I added it to the main.tf file. I ran init and validate again and got: 
+
+```bash
+beasanssi@MacBook-Air-som-tillhor-Bea terraform % terraform validate         
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 196, in resource "openstack_networking_port_v2" "web_ports":
+│  196:   network_id = data.openstack_networking_network_v2.network_1.id
+│ 
+│ A data resource "openstack_networking_network_v2" "network_1" has not been declared in the root module.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 205, in resource "openstack_networking_port_v2" "lb_port":
+│  205:   network_id = data.openstack_networking_network_v2.network_1.id
+│ 
+│ A data resource "openstack_networking_network_v2" "network_1" has not been declared in the root module.
+╵
+╷
+│ Error: Reference to undeclared resource
+│ 
+│   on main.tf line 214, in resource "openstack_networking_port_v2" "nfs_port":
+│  214:   network_id = data.openstack_networking_network_v2.network_1.id
+│ 
+│ A data resource "openstack_networking_network_v2" "network_1" has not been declared in the root module.
+╵
+```
+
+The resources was still using data. So I updated them to not use data. I ran init and validate again and it worked. Next step was to run _terraform apply -auto-approve_.
+
 
 **4:**
 
