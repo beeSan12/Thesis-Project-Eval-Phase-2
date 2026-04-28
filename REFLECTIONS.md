@@ -833,6 +833,216 @@ nfs1                       : ok=2    changed=0    unreachable=0    failed=1    s
 ```
 Since I'm not allowed to create block storage I needed to remove this from the nfs.yml file in ansible directory. I did so and ran the ansible commands again.
 
+```bash
+PLAY [Configure NFS server] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *****************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'nfs1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [nfs1]
+
+TASK [Install NFS packages] ************************************************************************************************************************************************************************************************************************
+ok: [nfs1]
+
+TASK [Create NFS mount point directory] ************************************************************************************************************************************************************************************************************
+changed: [nfs1]
+
+TASK [Create shared export directory] **************************************************************************************************************************************************************************************************************
+changed: [nfs1]
+
+TASK [Seed shared content] *************************************************************************************************************************************************************************************************************************
+changed: [nfs1]
+
+TASK [Configure NFS exports] ***********************************************************************************************************************************************************************************************************************
+changed: [nfs1]
+
+TASK [Ensure NFS service is enabled and running] ***************************************************************************************************************************************************************************************************
+ok: [nfs1]
+
+TASK [Export NFS shares] ***************************************************************************************************************************************************************************************************************************
+ok: [nfs1]
+
+RUNNING HANDLER [Restart NFS] **********************************************************************************************************************************************************************************************************************
+changed: [nfs1]
+
+PLAY [Configure web servers] ***********************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *****************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [web2]
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [web1]
+
+TASK [Install nginx and NFS client] ****************************************************************************************************************************************************************************************************************
+changed: [web2]
+changed: [web1]
+
+TASK [Ensure web mount path exists] ****************************************************************************************************************************************************************************************************************
+ok: [web1]
+ok: [web2]
+
+TASK [Mount NFS shared directory] ******************************************************************************************************************************************************************************************************************
+[WARNING]: Deprecation warnings can be disabled by setting `deprecation_warnings=False` in ansible.cfg.
+[DEPRECATION WARNING]: Passing `warnings` to `exit_json` or `fail_json` is deprecated. This feature will be removed from ansible-core version 2.23. Use `AnsibleModule.warn` instead.
+changed: [web2]
+changed: [web1]
+
+TASK [Ensure nginx is enabled and started] *********************************************************************************************************************************************************************************************************
+ok: [web2]
+ok: [web1]
+
+PLAY [Configure load balancer] *********************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *****************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'lb1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [lb1]
+
+TASK [Install nginx] *******************************************************************************************************************************************************************************************************************************
+changed: [lb1]
+
+TASK [Configure nginx as reverse proxy with round-robin] *******************************************************************************************************************************************************************************************
+changed: [lb1]
+
+TASK [Ensure nginx is enabled and started] *********************************************************************************************************************************************************************************************************
+ok: [lb1]
+
+RUNNING HANDLER [Restart nginx] ********************************************************************************************************************************************************************************************************************
+changed: [lb1]
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************
+lb1                        : ok=5    changed=3    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+nfs1                       : ok=9    changed=5    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web1                       : ok=5    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+web2                       : ok=5    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+```
+
+```bash
+[WARNING]: Host 'lb1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+lb1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'nfs1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+nfs1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+It worked! But when trying on the browser I noticed I only got to the Nginx page. This was because of this variable:
+
+```bash
+web_mount_path        = "/usr/share/nginx/html"
+```
+
+So I updated this to this instead:
+
+```bash
+web_mount_path = "/var/www/html"
+```
+
+And tried running the terraform and ansible commands again. They all passed, so I tried the floating IP on the browser and it was still rendering nginx. I tried updating this _ansible/group_vars/all.yml_ since it still had nginx in it:
+
+```bash
+nfs_mount_device: '/dev/vdb'
+nfs_filesystem_type: 'ext4'
+nfs_mount_point: '/srv/nfs'
+nfs_export_path: '/srv/nfs/shared'
+web_mount_path: '/usr/share/nginx/html'
+```
+
+Gpt also said I needed to remove old mounts by running this command:
+
+```bash
+ansible web -i inventory.ini -b -m mount -a "path=/usr/share/nginx/html state=absent"
+```
+It didn't work:
+
+```bash
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+[ERROR]: Task failed: Module failed: Error rmdir /usr/share/nginx/html: [Errno 39] Directory not empty: '/usr/share/nginx/html'
+Origin: <adhoc 'mount' task>
+
+{'action': 'mount', 'args': {'path': '/usr/share/nginx/html', 'state': 'absent'}, 'timeout': 0, 'async_val': 0, [...]
+
+web1 | FAILED! => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "msg": "Error rmdir /usr/share/nginx/html: [Errno 39] Directory not empty: '/usr/share/nginx/html'"
+}
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web2 | FAILED! => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "msg": "Error rmdir /usr/share/nginx/html: [Errno 39] Directory not empty: '/usr/share/nginx/html'"
+}
+```
+
+so i tried this command instead:
+
+```bash
+ansible web -i inventory.ini -b -m mount -a "path=/usr/share/nginx/html state=unmounted"
+```
+
+and this command:
+
+```bash
+ansible web -i inventory.ini -b -m mount -a "path=/usr/share/nginx/html state=absent_from_fstab"
+```
+
+I checked to see if it worked by running:
+
+```bash
+ansible web -i inventory.ini -m shell -a "mount | grep nfs || true"
+```
+
+This gave me:
+
+```bash
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web2 | CHANGED | rc=0 >>
+
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web1 | CHANGED | rc=0 >>
+```
+
+It changed without any errors. I then ran ansible playbook again:
+
+```bash
+ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini site.yml
+```
+
+And checked if the new mount was correct:
+
+```bash
+ansible web -i inventory.ini -m shell -a "mount | grep nfs"
+```
+
 **10:**
 
 ```bash
