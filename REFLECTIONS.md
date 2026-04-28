@@ -769,6 +769,70 @@ nfs1                       : ok=2    changed=1    unreachable=0    failed=1    s
 
 I hadn't added the fingerprint to both of the floating ips, so I did and tried again
 
+```bash
+[ERROR]: Task failed: Failed to connect to the host via ssh: Host key verification failed.
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+lb1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: Host key verification failed.",
+    "unreachable": true
+}
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web2 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+[WARNING]: Host 'nfs1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+nfs1 | SUCCESS => {
+    "ansible_facts": {
+        "discovered_interpreter_python": "/usr/bin/python3.12"
+    },
+    "changed": false,
+    "ping": "pong"
+}
+```
+
+```bash
+
+PLAY [Configure NFS server] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *****************************************************************************************************************************************************************************************************************************
+[WARNING]: Host 'nfs1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+ok: [nfs1]
+
+TASK [Install NFS packages] ************************************************************************************************************************************************************************************************************************
+ok: [nfs1]
+
+TASK [Create filesystem on attached volume] ********************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Module failed: Device /dev/vdb not found.
+Origin: /Users/beasanssi/Desktop/thesis-project-eval-phase-2/ansible/nfs.yml:13:7
+
+11         update_cache: true
+12
+13     - name: Create filesystem on attached volume
+         ^ column 7
+
+fatal: [nfs1]: FAILED! => {"changed": false, "msg": "Device /dev/vdb not found."}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************
+nfs1                       : ok=2    changed=0    unreachable=0    failed=1    skipped=0    rescued=0    ignored=0   
+```
+Since I'm not allowed to create block storage I needed to remove this from the nfs.yml file in ansible directory. I did so and ran the ansible commands again.
+
 **10:**
 
 ```bash
