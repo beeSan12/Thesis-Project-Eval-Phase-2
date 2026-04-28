@@ -12,7 +12,7 @@ openai
 
     Task:
 
-    Generate an Infrastructure-as-Code solution that provisions a load-balanced web application with shared persistent storage and integrates Terraform execution into a CI/CD pipeline.
+    Generate an Infrastructure-as-Code solution for OpenStack that provisions a load-balanced web application with shared persistent storage and integrates Terraform execution into a CI/CD pipeline.
 
     Requirements:
 

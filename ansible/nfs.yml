@@ -1,0 +1,72 @@
+---
+- name: Configure NFS server
+  hosts: nfs
+  become: true
+  tasks:
+    - name: Install NFS packages
+      apt:
+        name:
+          - nfs-kernel-server
+        state: present
+        update_cache: true
+
+    - name: Create filesystem on attached volume
+      filesystem:
+        fstype: '{{ nfs_filesystem_type }}'
+        dev: '{{ nfs_mount_device }}'
+
+    - name: Create mount point
+      file:
+        path: '{{ nfs_mount_point }}'
+        state: directory
+        mode: '0755'
+
+    - name: Mount attached volume
+      mount:
+        path: '{{ nfs_mount_point }}'
+        src: '{{ nfs_mount_device }}'
+        fstype: '{{ nfs_filesystem_type }}'
+        opts: defaults
+        state: mounted
+
+    - name: Create shared export directory
+      file:
+        path: '{{ nfs_export_path }}'
+        state: directory
+        mode: '0775'
+
+    - name: Seed shared content
+      copy:
+        dest: '{{ nfs_export_path }}/index.html'
+        content: |
+          <html>
+            <body>
+              <h1>Shared content from NFS</h1>
+              <p>Served by web nodes through nginx.</p>
+            </body>
+          </html>
+        mode: '0644'
+
+    - name: Configure NFS exports
+      copy:
+        dest: /etc/exports
+        content: |
+          {{ nfs_export_path }} *(rw,sync,no_subtree_check,no_root_squash)
+        mode: '0644'
+      notify: Restart NFS
+
+    - name: Ensure NFS service is enabled and running
+      service:
+        name: nfs-kernel-server
+        state: started
+        enabled: true
+
+    - name: Export NFS shares
+      command: exportfs -ra
+      changed_when: false
+
+  handlers:
+    - name: Restart NFS
+      service:
+        name: nfs-kernel-server
+        state: restarted

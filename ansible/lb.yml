@@ -1,0 +1,49 @@
+---
+- name: Configure load balancer
+  hosts: lb
+  become: true
+  vars:
+    upstream_servers: "{{ groups['web'] | map('extract', hostvars, 'private_ip') | list }}"
+  tasks:
+    - name: Install nginx
+      apt:
+        name: nginx
+        state: present
+        update_cache: true
+
+    - name: Configure nginx as reverse proxy with round-robin
+      copy:
+        dest: /etc/nginx/sites-available/default
+        mode: '0644'
+        content: |
+          upstream backend {
+          {% for ip in upstream_servers %}
+              server {{ ip }}:80;
+          {% endfor %}
+          }
+
+          server {
+              listen 8082 default_server;
+              listen [::]:8082 default_server;
+
+              location / {
+                  proxy_pass http://backend;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+          }
+      notify: Restart nginx
+
+    - name: Ensure nginx is enabled and started
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Restart nginx
+      service:
+        name: nginx
+        state: restarted

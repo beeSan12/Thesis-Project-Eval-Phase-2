@@ -1,6 +1,5 @@
-nfs_export_dir: /srv/nfs/shared
-nfs_mount_point: /mnt/nfs_shared
-nfs_device: /dev/sdf
-nfs_filesystem: ext4
-web_root: /mnt/nfs_shared
-lb_listen_port: 8082
+nfs_mount_device: '/dev/vdb'
+nfs_filesystem_type: 'ext4'
+nfs_mount_point: '/srv/nfs'
+nfs_export_path: '/srv/nfs/shared'
+web_mount_path: '/usr/share/nginx/html'

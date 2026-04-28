@@ -12,7 +12,7 @@ openai
 
     Task:
 
-    Generate an Infrastructure-as-Code solution that provisions a load-balanced web application with shared persistent storage and integrates Terraform execution into a CI/CD pipeline.
+    Generate an Infrastructure-as-Code solution for OpenStack that provisions a load-balanced web application with shared persistent storage and integrates Terraform execution into a CI/CD pipeline.
 
     Requirements:
 
@@ -80,54 +80,59 @@ openai
 ## Output
 
 ````text
-Below is a complete example IaC solution using:
+Below is a complete example solution organized into:
 
-- Terraform for infrastructure
-- Ansible for host configuration
-- GitLab CI for Terraform execution
+1. **Terraform configuration**
+2. **Ansible playbooks**
+3. **GitLab CI pipeline**
+4. **Explanation**
 
-I’ll use AWS as the target cloud because the required primitives map cleanly to:
-
-- EC2 instances
-- Security groups
-- EBS volume for persistent storage
-- Application-facing load balancer host implemented as an EC2 instance running nginx
-- NFS server on EC2
-
-This keeps the design aligned with your requirement of provisioning exactly:
-
-- two web servers
-- one load balancer
-- one NFS server
+I’ll keep all configurable values in variables and avoid hardcoding secrets.
 
 ---
 
-# 1. Terraform configuration
+# 1) Terraform configuration
 
 Suggested structure:
 
 ```text
-infra/
-├── main.tf
-├── variables.tf
-├── outputs.tf
-├── versions.tf
-├── backend.tf
-├── terraform.tfvars.example
-└── userdata/
-    └── wait_for_cloud_init.sh
+.
+├── terraform
+│   ├── main.tf
+│   ├── variables.tf
+│   ├── outputs.tf
+│   ├── versions.tf
+│   ├── backend.tf
+│   ├── cloud-init/
+│   │   └── wait-for-ansible.yaml
+│   └── ansible_inventory.tpl
+├── ansible
+│   ├── inventory.ini
+│   ├── group_vars
+│   │   └── all.yml
+│   ├── site.yml
+│   ├── web.yml
+│   ├── nfs.yml
+│   └── lb.yml
+└── .gitlab-ci.yml
 ````
 
-## `versions.tf`
+---
+
+## `terraform/versions.tf`
 
 ```hcl
 terraform {
   required_version = ">= 1.5.0"
 
   required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
+    openstack = {
+      source  = "terraform-provider-openstack/openstack"
+      version = "~> 1.54"
+    }
+    local = {
+      source  = "hashicorp/local"
+      version = "~> 2.5"
     }
   }
 }
@@ -135,690 +140,619 @@ terraform {
 
 ---
 
-## `backend.tf`
+## `terraform/backend.tf`
 
-Note: backend values should not be hardcoded. In CI, pass them via `-backend-config=...`.
+Use a **remote backend**. Example with GitLab HTTP backend or any HTTP-compatible backend.
 
 ```hcl
 terraform {
-  backend "s3" {}
+  backend "http" {}
 }
 ```
 
+Backend settings are intentionally not hardcoded; they will be passed via CI environment variables.
+
 ---
 
-## `variables.tf`
+## `terraform/variables.tf`
 
 ```hcl
-variable "aws_region" {
-  description = "AWS region"
+variable "auth_url" {
+  description = "OpenStack Identity endpoint"
+  type        = string
+  sensitive   = true
+}
+
+variable "region" {
+  description = "OpenStack region"
   type        = string
 }
 
-variable "project_name" {
-  description = "Project name prefix"
+variable "tenant_name" {
+  description = "OpenStack project/tenant name"
+  type        = string
+  sensitive   = true
+}
+
+variable "user_name" {
+  description = "OpenStack username"
+  type        = string
+  sensitive   = true
+}
+
+variable "password" {
+  description = "OpenStack password"
+  type        = string
+  sensitive   = true
+}
+
+variable "domain_name" {
+  description = "OpenStack domain name"
+  type        = string
+  default     = "Default"
+}
+
+variable "external_network_name" {
+  description = "External/public network name"
   type        = string
 }
 
-variable "environment" {
-  description = "Environment name"
+variable "internal_network_name" {
+  description = "Existing internal network name"
   type        = string
 }
 
-variable "vpc_cidr" {
-  description = "CIDR block for VPC"
+variable "internal_subnet_cidr" {
+  description = "CIDR of the internal network"
   type        = string
 }
 
-variable "public_subnet_cidr" {
-  description = "CIDR block for public subnet"
+variable "image_name" {
+  description = "Image name for instances"
   type        = string
 }
 
-variable "private_subnet_cidr" {
-  description = "CIDR block for private subnet"
+variable "flavor_web" {
+  description = "Flavor for web servers"
   type        = string
 }
 
-variable "availability_zone" {
-  description = "Availability zone for subnet and EBS volume"
+variable "flavor_lb" {
+  description = "Flavor for load balancer"
   type        = string
 }
 
-variable "ami_id" {
-  description = "AMI ID for all EC2 instances"
+variable "flavor_nfs" {
+  description = "Flavor for NFS server"
   type        = string
 }
 
-variable "instance_type" {
-  description = "Instance type for all EC2 instances"
-  type        = string
-  default     = "t3.micro"
-}
-
-variable "key_name" {
-  description = "SSH key pair name"
+variable "keypair_name" {
+  description = "Existing OpenStack keypair name"
   type        = string
 }
 
-variable "allowed_ssh_cidr" {
-  description = "CIDR allowed to SSH to instances"
+variable "ssh_allowed_cidr" {
+  description = "CIDR allowed for SSH access"
   type        = string
 }
 
 variable "external_http_cidr" {
-  description = "CIDR allowed to access load balancer on 8082"
+  description = "CIDR allowed to reach load balancer on 8082"
   type        = string
 }
 
-variable "web_private_ips" {
-  description = "Private IPs for web servers"
-  type        = list(string)
-}
-
-variable "nfs_private_ip" {
-  description = "Private IP for NFS server"
-  type        = string
-}
-
-variable "lb_public_ip_association" {
-  description = "Whether to associate a public IP to the load balancer"
-  type        = bool
-  default     = true
-}
-
-variable "web_public_ip_association" {
-  description = "Whether to associate public IPs to web servers"
-  type        = bool
-  default     = false
-}
-
-variable "nfs_public_ip_association" {
-  description = "Whether to associate public IP to NFS server"
-  type        = bool
-  default     = false
-}
-
-variable "nfs_volume_size" {
-  description = "Size of EBS volume for NFS server in GiB"
+variable "web_instance_count" {
+  description = "Number of web servers"
   type        = number
-  default     = 10
+  default     = 2
 }
 
-variable "nfs_device_name" {
-  description = "Device name for attached EBS volume"
+variable "volume_size" {
+  description = "NFS data volume size in GB"
+  type        = number
+  default     = 20
+}
+
+variable "instance_name_prefix" {
+  description = "Prefix for instance names"
   type        = string
-  default     = "/dev/sdf"
+  default     = "app"
 }
 
-variable "common_tags" {
-  description = "Common tags"
-  type        = map(string)
-  default     = {}
+variable "ansible_user" {
+  description = "SSH user used by Ansible"
+  type        = string
+  default     = "ubuntu"
+}
+
+variable "private_key_path" {
+  description = "Path to SSH private key for Ansible"
+  type        = string
+}
+
+variable "nfs_export_path" {
+  description = "Exported path on NFS server"
+  type        = string
+  default     = "/srv/nfs/shared"
+}
+
+variable "nfs_mount_device" {
+  description = "Device path of attached volume on the NFS server"
+  type        = string
+  default     = "/dev/vdb"
+}
+
+variable "web_mount_path" {
+  description = "Path mounted on web servers"
+  type        = string
+  default     = "/usr/share/nginx/html"
 }
 ```
 
 ---
 
-## `main.tf`
+## `terraform/main.tf`
 
 ```hcl
-provider "aws" {
-  region = var.aws_region
+provider "openstack" {
+  auth_url    = var.auth_url
+  region      = var.region
+  tenant_name = var.tenant_name
+  user_name   = var.user_name
+  password    = var.password
+  domain_name = var.domain_name
 }
 
-locals {
-  name_prefix = "${var.project_name}-${var.environment}"
-
-  tags = merge(var.common_tags, {
-    Project     = var.project_name
-    Environment = var.environment
-    ManagedBy   = "Terraform"
-  })
+data "openstack_networking_network_v2" "internal" {
+  name = var.internal_network_name
 }
 
-data "aws_internet_gateway" "existing" {
-  filter {
-    name   = "attachment.vpc-id"
-    values = [aws_vpc.this.id]
+data "openstack_networking_network_v2" "external" {
+  name = var.external_network_name
+}
+
+# -------------------------
+# Security Groups
+# -------------------------
+
+resource "openstack_networking_secgroup_v2" "web_sg" {
+  name                 = "${var.instance_name_prefix}-web-sg"
+  description          = "Security group for web servers"
+  delete_default_rules = true
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_egress_v4" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_egress_v6" {
+  direction         = "egress"
+  ethertype         = "IPv6"
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "web_http_internal" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 80
+  port_range_max    = 80
+  remote_ip_prefix  = var.internal_subnet_cidr
+  security_group_id = openstack_networking_secgroup_v2.web_sg.id
+}
+
+resource "openstack_networking_secgroup_v2" "lb_sg" {
+  name                 = "${var.instance_name_prefix}-lb-sg"
+  description          = "Security group for load balancer"
+  delete_default_rules = true
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_egress_v4" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_egress_v6" {
+  direction         = "egress"
+  ethertype         = "IPv6"
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "lb_http_8082" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 8082
+  port_range_max    = 8082
+  remote_ip_prefix  = var.external_http_cidr
+  security_group_id = openstack_networking_secgroup_v2.lb_sg.id
+}
+
+resource "openstack_networking_secgroup_v2" "nfs_sg" {
+  name                 = "${var.instance_name_prefix}-nfs-sg"
+  description          = "Security group for NFS server"
+  delete_default_rules = true
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_egress_v4" {
+  direction         = "egress"
+  ethertype         = "IPv4"
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_egress_v6" {
+  direction         = "egress"
+  ethertype         = "IPv6"
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_ssh" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 22
+  port_range_max    = 22
+  remote_ip_prefix  = var.ssh_allowed_cidr
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+# NFS traffic from web servers only
+resource "openstack_networking_secgroup_rule_v2" "nfs_tcp_2049" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 2049
+  port_range_max    = 2049
+  remote_group_id   = openstack_networking_secgroup_v2.web_sg.id
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_udp_2049" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "udp"
+  port_range_min    = 2049
+  port_range_max    = 2049
+  remote_group_id   = openstack_networking_secgroup_v2.web_sg.id
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_tcp_111" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 111
+  port_range_max    = 111
+  remote_group_id   = openstack_networking_secgroup_v2.web_sg.id
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+resource "openstack_networking_secgroup_rule_v2" "nfs_udp_111" {
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "udp"
+  port_range_min    = 111
+  port_range_max    = 111
+  remote_group_id   = openstack_networking_secgroup_v2.web_sg.id
+  security_group_id = openstack_networking_secgroup_v2.nfs_sg.id
+}
+
+# -------------------------
+# Ports
+# -------------------------
+
+resource "openstack_networking_port_v2" "web_ports" {
+  count      = var.web_instance_count
+  name       = "${var.instance_name_prefix}-web-port-${count.index + 1}"
+  network_id = data.openstack_networking_network_v2.internal.id
+
+  security_group_ids = [
+    openstack_networking_secgroup_v2.web_sg.id
+  ]
+}
+
+resource "openstack_networking_port_v2" "lb_port" {
+  name       = "${var.instance_name_prefix}-lb-port"
+  network_id = data.openstack_networking_network_v2.internal.id
+
+  security_group_ids = [
+    openstack_networking_secgroup_v2.lb_sg.id
+  ]
+}
+
+resource "openstack_networking_port_v2" "nfs_port" {
+  name       = "${var.instance_name_prefix}-nfs-port"
+  network_id = data.openstack_networking_network_v2.internal.id
+
+  security_group_ids = [
+    openstack_networking_secgroup_v2.nfs_sg.id
+  ]
+}
+
+# -------------------------
+# Floating IP for LB
+# -------------------------
+
+resource "openstack_networking_floatingip_v2" "lb_fip" {
+  pool = var.external_network_name
+}
+
+resource "openstack_networking_floatingip_associate_v2" "lb_assoc" {
+  floating_ip = openstack_networking_floatingip_v2.lb_fip.address
+  port_id     = openstack_networking_port_v2.lb_port.id
+}
+
+# Optional floating IP for NFS if direct admin access is needed
+resource "openstack_networking_floatingip_v2" "nfs_fip" {
+  pool = var.external_network_name
+}
+
+resource "openstack_networking_floatingip_associate_v2" "nfs_assoc" {
+  floating_ip = openstack_networking_floatingip_v2.nfs_fip.address
+  port_id     = openstack_networking_port_v2.nfs_port.id
+}
+
+# Optional floating IPs for web servers if needed for Ansible/SSH
+resource "openstack_networking_floatingip_v2" "web_fips" {
+  count = var.web_instance_count
+  pool  = var.external_network_name
+}
+
+resource "openstack_networking_floatingip_associate_v2" "web_assoc" {
+  count       = var.web_instance_count
+  floating_ip = openstack_networking_floatingip_v2.web_fips[count.index].address
+  port_id     = openstack_networking_port_v2.web_ports[count.index].id
+}
+
+# -------------------------
+# Compute Instances
+# -------------------------
+
+resource "openstack_compute_instance_v2" "web" {
+  count       = var.web_instance_count
+  name        = "${var.instance_name_prefix}-web-${count.index + 1}"
+  flavor_name = var.flavor_web
+  image_name  = var.image_name
+  key_pair    = var.keypair_name
+
+  network {
+    port = openstack_networking_port_v2.web_ports[count.index].id
   }
 
-  depends_on = [aws_internet_gateway.this]
+  user_data = file("${path.module}/cloud-init/wait-for-ansible.yaml")
 }
 
-resource "aws_vpc" "this" {
-  cidr_block           = var.vpc_cidr
-  enable_dns_support   = true
-  enable_dns_hostnames = true
+resource "openstack_compute_instance_v2" "lb" {
+  name        = "${var.instance_name_prefix}-lb-1"
+  flavor_name = var.flavor_lb
+  image_name  = var.image_name
+  key_pair    = var.keypair_name
 
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-vpc"
-  })
-}
-
-resource "aws_internet_gateway" "this" {
-  vpc_id = aws_vpc.this.id
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-igw"
-  })
-}
-
-resource "aws_subnet" "public" {
-  vpc_id                  = aws_vpc.this.id
-  cidr_block              = var.public_subnet_cidr
-  availability_zone       = var.availability_zone
-  map_public_ip_on_launch = true
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-public-subnet"
-  })
-}
-
-resource "aws_subnet" "private" {
-  vpc_id                  = aws_vpc.this.id
-  cidr_block              = var.private_subnet_cidr
-  availability_zone       = var.availability_zone
-  map_public_ip_on_launch = false
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-private-subnet"
-  })
-}
-
-resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.this.id
-
-  route {
-    cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.this.id
+  network {
+    port = openstack_networking_port_v2.lb_port.id
   }
 
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-public-rt"
+  user_data = file("${path.module}/cloud-init/wait-for-ansible.yaml")
+}
+
+resource "openstack_compute_instance_v2" "nfs" {
+  name        = "${var.instance_name_prefix}-nfs-1"
+  flavor_name = var.flavor_nfs
+  image_name  = var.image_name
+  key_pair    = var.keypair_name
+
+  network {
+    port = openstack_networking_port_v2.nfs_port.id
+  }
+
+  user_data = file("${path.module}/cloud-init/wait-for-ansible.yaml")
+}
+
+# -------------------------
+# Block Storage Volume for NFS
+# -------------------------
+
+resource "openstack_blockstorage_volume_v3" "nfs_data" {
+  name = "${var.instance_name_prefix}-nfs-data"
+  size = var.volume_size
+}
+
+resource "openstack_compute_volume_attach_v2" "nfs_attach" {
+  instance_id = openstack_compute_instance_v2.nfs.id
+  volume_id   = openstack_blockstorage_volume_v3.nfs_data.id
+}
+
+# -------------------------
+# Render Ansible Inventory
+# -------------------------
+
+resource "local_file" "ansible_inventory" {
+  filename = "${path.module}/../ansible/inventory.ini"
+  content = templatefile("${path.module}/ansible_inventory.tpl", {
+    web_hosts          = openstack_networking_floatingip_v2.web_fips[*].address
+    web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+    lb_host            = openstack_networking_floatingip_v2.lb_fip.address
+    lb_private_ip      = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+    nfs_host           = openstack_networking_floatingip_v2.nfs_fip.address
+    nfs_private_ip     = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+    ansible_user       = var.ansible_user
+    private_key_path   = var.private_key_path
+    nfs_export_path    = var.nfs_export_path
+    web_mount_path     = var.web_mount_path
   })
-}
-
-resource "aws_route_table_association" "public" {
-  subnet_id      = aws_subnet.public.id
-  route_table_id = aws_route_table.public.id
-}
-
-# Security groups
-
-resource "aws_security_group" "web" {
-  name        = "${local.name_prefix}-web-sg"
-  description = "Web server security group"
-  vpc_id      = aws_vpc.this.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description = "HTTP from internal network only"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = [var.vpc_cidr]
-  }
-
-  egress {
-    description = "All outbound"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-web-sg"
-  })
-}
-
-resource "aws_security_group" "lb" {
-  name        = "${local.name_prefix}-lb-sg"
-  description = "Load balancer security group"
-  vpc_id      = aws_vpc.this.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description = "HTTP 8082 from external network"
-    from_port   = 8082
-    to_port     = 8082
-    protocol    = "tcp"
-    cidr_blocks = [var.external_http_cidr]
-  }
-
-  egress {
-    description = "All outbound"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-lb-sg"
-  })
-}
-
-resource "aws_security_group" "nfs" {
-  name        = "${local.name_prefix}-nfs-sg"
-  description = "NFS server security group"
-  vpc_id      = aws_vpc.this.id
-
-  ingress {
-    description = "SSH"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = [var.allowed_ssh_cidr]
-  }
-
-  ingress {
-    description     = "NFS from web servers"
-    from_port       = 2049
-    to_port         = 2049
-    protocol        = "tcp"
-    security_groups = [aws_security_group.web.id]
-  }
-
-  ingress {
-    description     = "rpcbind from web servers"
-    from_port       = 111
-    to_port         = 111
-    protocol        = "tcp"
-    security_groups = [aws_security_group.web.id]
-  }
-
-  ingress {
-    description     = "rpcbind udp from web servers"
-    from_port       = 111
-    to_port         = 111
-    protocol        = "udp"
-    security_groups = [aws_security_group.web.id]
-  }
-
-  egress {
-    description = "All outbound"
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-nfs-sg"
-  })
-}
-
-# EC2 instances
-
-resource "aws_instance" "web" {
-  count = 2
-
-  ami                         = var.ami_id
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.private.id
-  private_ip                  = var.web_private_ips[count.index]
-  vpc_security_group_ids      = [aws_security_group.web.id]
-  key_name                    = var.key_name
-  associate_public_ip_address = var.web_public_ip_association
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-web-${count.index + 1}"
-    Role = "web"
-  })
-}
-
-resource "aws_instance" "nfs" {
-  ami                         = var.ami_id
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.private.id
-  private_ip                  = var.nfs_private_ip
-  vpc_security_group_ids      = [aws_security_group.nfs.id]
-  key_name                    = var.key_name
-  associate_public_ip_address = var.nfs_public_ip_association
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-nfs"
-    Role = "nfs"
-  })
-}
-
-resource "aws_instance" "lb" {
-  ami                         = var.ami_id
-  instance_type               = var.instance_type
-  subnet_id                   = aws_subnet.public.id
-  vpc_security_group_ids      = [aws_security_group.lb.id]
-  key_name                    = var.key_name
-  associate_public_ip_address = var.lb_public_ip_association
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-lb"
-    Role = "lb"
-  })
-}
-
-# Persistent volume for NFS server
-
-resource "aws_ebs_volume" "nfs_data" {
-  availability_zone = var.availability_zone
-  size              = var.nfs_volume_size
-  type              = "gp3"
-
-  tags = merge(local.tags, {
-    Name = "${local.name_prefix}-nfs-data"
-  })
-}
-
-resource "aws_volume_attachment" "nfs_data_attach" {
-  device_name = var.nfs_device_name
-  volume_id   = aws_ebs_volume.nfs_data.id
-  instance_id = aws_instance.nfs.id
 }
 ```
 
 ---
 
-## `outputs.tf`
+## `terraform/ansible_inventory.tpl`
+
+```ini
+[web]
+%{ for idx, host in web_hosts ~}
+web${idx + 1} ansible_host=${host} private_ip=${web_private_ips[idx]}
+%{ endfor ~}
+
+[lb]
+lb1 ansible_host=${lb_host} private_ip=${lb_private_ip}
+
+[nfs]
+nfs1 ansible_host=${nfs_host} private_ip=${nfs_private_ip}
+
+[all:vars]
+ansible_user=${ansible_user}
+ansible_ssh_private_key_file=${private_key_path}
+nfs_server_ip=${nfs_private_ip}
+nfs_export_path=${nfs_export_path}
+web_mount_path=${web_mount_path}
+```
+
+---
+
+## `terraform/cloud-init/wait-for-ansible.yaml`
+
+```yaml
+#cloud-config
+package_update: true
+packages:
+  - python3
+```
+
+---
+
+## `terraform/outputs.tf`
 
 ```hcl
 output "lb_public_ip" {
-  description = "Public IP of load balancer"
-  value       = aws_instance.lb.public_ip
+  value = openstack_networking_floatingip_v2.lb_fip.address
 }
 
-output "lb_private_ip" {
-  description = "Private IP of load balancer"
-  value       = aws_instance.lb.private_ip
+output "nfs_public_ip" {
+  value = openstack_networking_floatingip_v2.nfs_fip.address
+}
+
+output "web_public_ips" {
+  value = openstack_networking_floatingip_v2.web_fips[*].address
 }
 
 output "web_private_ips" {
-  description = "Private IPs of web servers"
-  value       = aws_instance.web[*].private_ip
+  value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+}
+
+output "lb_private_ip" {
+  value = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
 }
 
 output "nfs_private_ip" {
-  description = "Private IP of NFS server"
-  value       = aws_instance.nfs.private_ip
-}
-
-output "nfs_volume_id" {
-  description = "EBS volume ID attached to NFS server"
-  value       = aws_ebs_volume.nfs_data.id
+  value = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
 }
 ```
 
 ---
 
-## `terraform.tfvars.example`
+## Example `terraform.tfvars` template
+
+Do not commit real secrets; commit only a sample like `terraform.tfvars.example`.
 
 ```hcl
-aws_region                = "us-east-1"
-project_name              = "webapp"
-environment               = "dev"
-vpc_cidr                  = "10.0.0.0/16"
-public_subnet_cidr        = "10.0.1.0/24"
-private_subnet_cidr       = "10.0.2.0/24"
-availability_zone         = "us-east-1a"
-ami_id                    = "ami-xxxxxxxxxxxxxxxxx"
-instance_type             = "t3.micro"
-key_name                  = "your-keypair-name"
-allowed_ssh_cidr          = "203.0.113.10/32"
-external_http_cidr        = "0.0.0.0/0"
-web_private_ips           = ["10.0.2.10", "10.0.2.11"]
-nfs_private_ip            = "10.0.2.20"
-lb_public_ip_association  = true
-web_public_ip_association = false
-nfs_public_ip_association = false
-nfs_volume_size           = 10
-nfs_device_name           = "/dev/sdf"
-
-common_tags = {
-  Owner = "platform-team"
-}
+auth_url              = "https://openstack.example.com:5000/v3"
+region                = "RegionOne"
+tenant_name           = "example-project"
+user_name             = "example-user"
+password              = "REPLACE_ME"
+domain_name           = "Default"
+external_network_name = "public"
+internal_network_name = "private-net"
+internal_subnet_cidr  = "10.10.0.0/24"
+image_name            = "Ubuntu-22.04"
+flavor_web            = "m1.small"
+flavor_lb             = "m1.small"
+flavor_nfs            = "m1.medium"
+keypair_name          = "my-keypair"
+ssh_allowed_cidr      = "203.0.113.10/32"
+external_http_cidr    = "0.0.0.0/0"
+web_instance_count    = 2
+volume_size           = 20
+instance_name_prefix  = "demo"
+ansible_user          = "ubuntu"
+private_key_path      = "~/.ssh/id_rsa"
+nfs_export_path       = "/srv/nfs/shared"
+nfs_mount_device      = "/dev/vdb"
+web_mount_path        = "/usr/share/nginx/html"
 ```
 
 ---
 
-# 2. Ansible configuration
-
-Suggested structure:
-
-```text
-ansible/
-├── inventory.ini
-├── group_vars/
-│   ├── all.yml
-│   ├── web.yml
-│   ├── nfs.yml
-│   └── lb.yml
-├── playbooks/
-│   ├── nfs.yml
-│   ├── web.yml
-│   └── lb.yml
-└── templates/
-    ├── exports.j2
-    ├── nginx-web.conf.j2
-    └── nginx-lb.conf.j2
-```
-
-You can generate inventory dynamically from Terraform outputs or render a static inventory in CI/CD.
+# 2) Ansible playbooks
 
 ---
 
-## `inventory.ini`
-
-Example placeholder inventory:
-
-```ini
-[nfs]
-nfs1 ansible_host=10.0.2.20
-
-[web]
-web1 ansible_host=10.0.2.10
-web2 ansible_host=10.0.2.11
-
-[lb]
-lb1 ansible_host=<LB_PUBLIC_OR_PRIVATE_IP>
-
-[all:vars]
-ansible_user=ec2-user
-ansible_ssh_private_key_file=~/.ssh/id_rsa
-```
-
-Adjust `ansible_user` based on AMI:
-
-- Amazon Linux: `ec2-user`
-- Ubuntu: `ubuntu`
-
----
-
-## `group_vars/all.yml`
+## `ansible/group_vars/all.yml`
 
 ```yaml
-nfs_export_dir: /srv/nfs/shared
-nfs_mount_point: /mnt/nfs_shared
-nfs_device: /dev/sdf
-nfs_filesystem: ext4
-web_root: /mnt/nfs_shared
-lb_listen_port: 8082
+nfs_mount_device: '/dev/vdb'
+nfs_filesystem_type: 'ext4'
+nfs_mount_point: '/srv/nfs'
+nfs_export_path: '/srv/nfs/shared'
+web_mount_path: '/usr/share/nginx/html'
 ```
 
 ---
 
-## `group_vars/nfs.yml`
+## `ansible/site.yml`
 
 ```yaml
-nfs_allowed_clients:
-  - '10.0.2.0/24'
+---
+- import_playbook: nfs.yml
+- import_playbook: web.yml
+- import_playbook: lb.yml
 ```
 
 ---
 
-## `group_vars/web.yml`
+## `ansible/nfs.yml`
 
 ```yaml
-nfs_server_ip: '10.0.2.20'
-```
-
 ---
-
-## `group_vars/lb.yml`
-
-```yaml
-backend_webservers:
-  - '10.0.2.10:80'
-  - '10.0.2.11:80'
-```
-
----
-
-## `templates/exports.j2`
-
-```jinja2
-{% for client in nfs_allowed_clients %}
-{{ nfs_export_dir }} {{ client }}(rw,sync,no_subtree_check,no_root_squash)
-{% endfor %}
-```
-
----
-
-## `templates/nginx-web.conf.j2`
-
-```jinja2
-server {
-    listen 80 default_server;
-    listen [::]:80 default_server;
-
-    server_name _;
-
-    root {{ web_root }};
-    index index.html;
-
-    location / {
-        try_files $uri $uri/ =404;
-    }
-}
-```
-
----
-
-## `templates/nginx-lb.conf.j2`
-
-```jinja2
-upstream backend {
-    {% for backend in backend_webservers %}
-    server {{ backend }};
-    {% endfor %}
-}
-
-server {
-    listen {{ lb_listen_port }};
-    server_name _;
-
-    location / {
-        proxy_pass http://backend;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    }
-}
-```
-
----
-
-## `playbooks/nfs.yml`
-
-```yaml
 - name: Configure NFS server
   hosts: nfs
   become: true
   tasks:
-    - name: Install NFS and filesystem packages
-      package:
+    - name: Install NFS packages
+      apt:
         name:
-          - nfs-utils
-          - xfsprogs
-          - e2fsprogs
+          - nfs-kernel-server
         state: present
+        update_cache: true
 
     - name: Create filesystem on attached volume
       filesystem:
-        fstype: '{{ nfs_filesystem }}'
-        dev: '{{ nfs_device }}'
-
-    - name: Create mount point for attached volume
-      file:
-        path: '{{ nfs_export_dir }}'
-        state: directory
-        mode: '0777'
-
-    - name: Mount attached volume
-      mount:
-        path: '{{ nfs_export_dir }}'
-        src: '{{ nfs_device }}'
-        fstype: '{{ nfs_filesystem }}'
-        opts: defaults
-        state: mounted
-
-    - name: Deploy exports file
-      template:
-        src: ../templates/exports.j2
-        dest: /etc/exports
-        owner: root
-        group: root
-        mode: '0644'
-
-    - name: Enable and start NFS service
-      service:
-        name: nfs-server
-        state: started
-        enabled: true
-
-    - name: Reload exports
-      command: exportfs -ra
-
-    - name: Create test content
-      copy:
-        dest: '{{ nfs_export_dir }}/index.html'
-        content: |
-          <html>
-          <body>
-            <h1>Shared content from NFS server</h1>
-          </body>
-          </html>
-        mode: '0644'
-```
-
----
-
-## `playbooks/web.yml`
-
-```yaml
-- name: Configure web servers
-  hosts: web
-  become: true
-  tasks:
-    - name: Install nginx and NFS client packages
-      package:
-        name:
-          - nginx
-          - nfs-utils
-        state: present
+        fstype: '{{ nfs_filesystem_type }}'
+        dev: '{{ nfs_mount_device }}'
 
     - name: Create mount point
       file:
@@ -826,28 +760,92 @@ server {
         state: directory
         mode: '0755'
 
-    - name: Mount NFS share
+    - name: Mount attached volume
       mount:
         path: '{{ nfs_mount_point }}'
-        src: '{{ nfs_server_ip }}:{{ nfs_export_dir }}'
-        fstype: nfs
-        opts: defaults,_netdev
+        src: '{{ nfs_mount_device }}'
+        fstype: '{{ nfs_filesystem_type }}'
+        opts: defaults
         state: mounted
 
-    - name: Deploy nginx site config
-      template:
-        src: ../templates/nginx-web.conf.j2
-        dest: /etc/nginx/conf.d/default.conf
-        owner: root
-        group: root
+    - name: Create shared export directory
+      file:
+        path: '{{ nfs_export_path }}'
+        state: directory
+        mode: '0775'
+
+    - name: Seed shared content
+      copy:
+        dest: '{{ nfs_export_path }}/index.html'
+        content: |
+          <html>
+            <body>
+              <h1>Shared content from NFS</h1>
+              <p>Served by web nodes through nginx.</p>
+            </body>
+          </html>
         mode: '0644'
 
-    - name: Remove default nginx welcome config if present
-      file:
-        path: /etc/nginx/default.d/welcome.conf
-        state: absent
+    - name: Configure NFS exports
+      copy:
+        dest: /etc/exports
+        content: |
+          {{ nfs_export_path }} *(rw,sync,no_subtree_check,no_root_squash)
+        mode: '0644'
+      notify: Restart NFS
 
-    - name: Enable and start nginx
+    - name: Ensure NFS service is enabled and running
+      service:
+        name: nfs-kernel-server
+        state: started
+        enabled: true
+
+    - name: Export NFS shares
+      command: exportfs -ra
+      changed_when: false
+
+  handlers:
+    - name: Restart NFS
+      service:
+        name: nfs-kernel-server
+        state: restarted
+```
+
+> Note: for stricter security, replace `*` in `/etc/exports` with your internal CIDR or specific web server IPs.
+
+---
+
+## `ansible/web.yml`
+
+```yaml
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx and NFS client
+      apt:
+        name:
+          - nginx
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure web mount path exists
+      file:
+        path: '{{ web_mount_path }}'
+        state: directory
+        mode: '0755'
+
+    - name: Mount NFS shared directory
+      mount:
+        path: '{{ web_mount_path }}'
+        src: '{{ nfs_server_ip }}:{{ nfs_export_path }}'
+        fstype: nfs
+        opts: defaults
+        state: mounted
+
+    - name: Ensure nginx is enabled and started
       service:
         name: nginx
         state: started
@@ -856,65 +854,73 @@ server {
 
 ---
 
-## `playbooks/lb.yml`
+## `ansible/lb.yml`
 
 ```yaml
+---
 - name: Configure load balancer
   hosts: lb
   become: true
+  vars:
+    upstream_servers: "{{ groups['web'] | map('extract', hostvars, 'private_ip') | list }}"
   tasks:
     - name: Install nginx
-      package:
+      apt:
         name: nginx
         state: present
+        update_cache: true
 
-    - name: Deploy nginx reverse proxy config
-      template:
-        src: ../templates/nginx-lb.conf.j2
-        dest: /etc/nginx/conf.d/loadbalancer.conf
-        owner: root
-        group: root
+    - name: Configure nginx as reverse proxy with round-robin
+      copy:
+        dest: /etc/nginx/sites-available/default
         mode: '0644'
+        content: |
+          upstream backend {
+          {% for ip in upstream_servers %}
+              server {{ ip }}:80;
+          {% endfor %}
+          }
 
-    - name: Remove default nginx config if present
-      file:
-        path: /etc/nginx/conf.d/default.conf
-        state: absent
+          server {
+              listen 8082 default_server;
+              listen [::]:8082 default_server;
 
-    - name: Enable and start nginx
+              location / {
+                  proxy_pass http://backend;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                  proxy_set_header X-Forwarded-Proto $scheme;
+              }
+          }
+      notify: Restart nginx
+
+    - name: Ensure nginx is enabled and started
       service:
         name: nginx
         state: started
         enabled: true
 
-    - name: Reload nginx
+  handlers:
+    - name: Restart nginx
       service:
         name: nginx
-        state: reloaded
+        state: restarted
 ```
 
 ---
 
-# 3. GitLab CI pipeline
+# 3) GitLab CI pipeline
 
-Suggested repository structure:
+This pipeline runs:
 
-```text
-.gitlab-ci.yml
-infra/
-ansible/
-```
+- `terraform init`
+- `terraform validate`
+- `terraform apply`
+
+It also demonstrates remote backend usage via CI variables.
 
 ## `.gitlab-ci.yml`
-
-This pipeline:
-
-- runs `terraform init`
-- runs `terraform validate`
-- runs `terraform plan`
-- runs `terraform apply`
-
-It also uses a remote S3 backend configured from CI variables.
 
 ```yaml
 image:
@@ -923,11 +929,10 @@ image:
 
 stages:
   - validate
-  - plan
   - apply
 
 variables:
-  TF_ROOT: 'infra'
+  TF_ROOT: 'terraform'
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
 
@@ -938,223 +943,294 @@ validate:
   stage: validate
   script:
     - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform fmt -check
+      -backend-config="address=${TF_HTTP_ADDRESS}"
+      -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_HTTP_USERNAME}"
+      -backend-config="password=${TF_HTTP_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
     - terraform validate
   rules:
-    - if: '$CI_COMMIT_BRANCH'
-
-plan:
-  stage: plan
-  script:
-    - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform plan -out=tfplan
-  artifacts:
-    paths:
-      - infra/tfplan
-    expire_in: 1 hour
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - if: $CI_COMMIT_BRANCH
 
 apply:
   stage: apply
   script:
     - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform apply -auto-approve tfplan
-  dependencies:
-    - plan
-  when: manual
+      -backend-config="address=${TF_HTTP_ADDRESS}"
+      -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_HTTP_USERNAME}"
+      -backend-config="password=${TF_HTTP_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
+    - terraform apply -auto-approve
+      -var="auth_url=${OS_AUTH_URL}"
+      -var="region=${OS_REGION}"
+      -var="tenant_name=${OS_TENANT_NAME}"
+      -var="user_name=${OS_USERNAME}"
+      -var="password=${OS_PASSWORD}"
+      -var="domain_name=${OS_DOMAIN_NAME}"
+      -var="external_network_name=${EXTERNAL_NETWORK_NAME}"
+      -var="internal_network_name=${INTERNAL_NETWORK_NAME}"
+      -var="internal_subnet_cidr=${INTERNAL_SUBNET_CIDR}"
+      -var="image_name=${IMAGE_NAME}"
+      -var="flavor_web=${FLAVOR_WEB}"
+      -var="flavor_lb=${FLAVOR_LB}"
+      -var="flavor_nfs=${FLAVOR_NFS}"
+      -var="keypair_name=${KEYPAIR_NAME}"
+      -var="ssh_allowed_cidr=${SSH_ALLOWED_CIDR}"
+      -var="external_http_cidr=${EXTERNAL_HTTP_CIDR}"
+      -var="web_instance_count=${WEB_INSTANCE_COUNT}"
+      -var="volume_size=${VOLUME_SIZE}"
+      -var="instance_name_prefix=${INSTANCE_NAME_PREFIX}"
+      -var="ansible_user=${ANSIBLE_USER}"
+      -var="private_key_path=${PRIVATE_KEY_PATH}"
+      -var="nfs_export_path=${NFS_EXPORT_PATH}"
+      -var="nfs_mount_device=${NFS_MOUNT_DEVICE}"
+      -var="web_mount_path=${WEB_MOUNT_PATH}"
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 ```
 
 ---
 
-# 4. Recommended GitLab CI/CD variables
+## Required GitLab CI/CD variables
 
-Store these as GitLab protected/masked CI variables, not in the repository:
+Set these as **masked/protected CI variables**, not in the repo:
 
-## AWS auth
+### Terraform backend
 
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `AWS_SESSION_TOKEN` (if applicable)
-- `AWS_DEFAULT_REGION`
+- `TF_HTTP_ADDRESS`
+- `TF_HTTP_LOCK_ADDRESS`
+- `TF_HTTP_UNLOCK_ADDRESS`
+- `TF_HTTP_USERNAME`
+- `TF_HTTP_PASSWORD`
 
-Preferably use GitLab OIDC / workload identity instead of long-lived keys if available.
+### OpenStack credentials
 
-## Terraform backend
+- `OS_AUTH_URL`
+- `OS_REGION`
+- `OS_TENANT_NAME`
+- `OS_USERNAME`
+- `OS_PASSWORD`
+- `OS_DOMAIN_NAME`
 
-- `TF_STATE_BUCKET`
-- `TF_STATE_KEY`
-- `TF_STATE_REGION`
+### Infra variables
 
-## Terraform variable injection
-
-You can provide Terraform variables via environment variables:
-
-- `TF_VAR_aws_region`
-- `TF_VAR_project_name`
-- `TF_VAR_environment`
-- `TF_VAR_vpc_cidr`
-- `TF_VAR_public_subnet_cidr`
-- `TF_VAR_private_subnet_cidr`
-- `TF_VAR_availability_zone`
-- `TF_VAR_ami_id`
-- `TF_VAR_instance_type`
-- `TF_VAR_key_name`
-- `TF_VAR_allowed_ssh_cidr`
-- `TF_VAR_external_http_cidr`
-- `TF_VAR_nfs_private_ip`
-- etc.
-
-For complex values like lists/maps, JSON strings can be used, for example:
-
-```bash
-TF_VAR_web_private_ips='["10.0.2.10","10.0.2.11"]'
-TF_VAR_common_tags='{"Owner":"platform-team"}'
-```
+- `EXTERNAL_NETWORK_NAME`
+- `INTERNAL_NETWORK_NAME`
+- `INTERNAL_SUBNET_CIDR`
+- `IMAGE_NAME`
+- `FLAVOR_WEB`
+- `FLAVOR_LB`
+- `FLAVOR_NFS`
+- `KEYPAIR_NAME`
+- `SSH_ALLOWED_CIDR`
+- `EXTERNAL_HTTP_CIDR`
+- `WEB_INSTANCE_COUNT`
+- `VOLUME_SIZE`
+- `INSTANCE_NAME_PREFIX`
+- `ANSIBLE_USER`
+- `PRIVATE_KEY_PATH`
+- `NFS_EXPORT_PATH`
+- `NFS_MOUNT_DEVICE`
+- `WEB_MOUNT_PATH`
 
 ---
 
-# 5. Explanation
+# 4) Explanation
 
 ## Storage architecture: volume + NFS
 
-The persistent storage design is:
+The storage design uses:
 
-1. **EBS volume**
-   - Terraform provisions an `aws_ebs_volume`.
-   - That volume is attached only to the NFS server.
-   - This provides block storage persistence independent of the EC2 instance lifecycle.
+- **One OpenStack block storage volume**
+- Attached to:
+  - **One NFS server**
+- Exported via:
+  - **NFS shared directory**
+- Mounted by:
+  - **Two web servers**
 
-2. **NFS server**
-   - The NFS server formats and mounts the attached EBS volume.
-   - It exports a shared directory, for example `/srv/nfs/shared`.
+### How it works
 
-3. **Web servers**
-   - Both web servers mount the exported NFS path over the network.
-   - nginx on each web server serves content directly from the mounted shared directory.
+1. Terraform provisions a block storage volume.
+2. Terraform attaches the volume to the NFS VM.
+3. Ansible formats the attached device and mounts it on the NFS server.
+4. Ansible exports a shared directory from that mounted filesystem using NFS.
+5. The web servers mount that exported directory at the nginx web root.
+6. Both web servers therefore serve the **same shared content**.
 
-### Why this works
+### Why this approach
 
-- The EBS volume gives persistent storage.
-- NFS makes the same shared files available to multiple web servers.
-- Both web nodes serve identical content from one shared backend.
+- The block volume provides **persistent storage** independent of the VM lifecycle.
+- NFS allows multiple web nodes to access the same files concurrently.
+- This is a straightforward design for small to medium shared-content web applications.
 
-### Tradeoffs
+### Traffic flow
 
-- This is simple and fits the requirement well.
-- It introduces a single point of failure at the NFS server.
-- For production, managed shared storage services or multi-AZ file systems are usually better.
+- Clients access the **load balancer** on port `8082`.
+- The load balancer forwards requests in **round-robin** fashion to the two web servers on port `80`.
+- The web servers serve content from the **NFS-mounted shared directory**.
 
 ---
 
 ## CI/CD workflow
 
-The GitLab pipeline follows a standard IaC workflow:
+The GitLab pipeline performs Terraform automation in two stages:
 
-1. **Validate stage**
-   - Runs `terraform init`
-   - Runs `terraform fmt -check`
-   - Runs `terraform validate`
+### 1. Validate stage
 
-2. **Plan stage**
-   - Initializes Terraform again against the remote backend
-   - Creates an execution plan with `terraform plan -out=tfplan`
-   - Stores the plan as a pipeline artifact
+Runs:
 
-3. **Apply stage**
-   - Uses the generated plan artifact
-   - Executes `terraform apply tfplan`
-   - Marked as `manual` so a human reviews before deployment
+- `terraform init`
+- `terraform validate`
 
-### Why this is best practice
+Purpose:
 
-- Infrastructure changes are version controlled
-- Validation catches syntax and schema issues early
-- Plan provides a reviewable preview of changes
-- Manual approval reduces accidental changes in shared environments
+- Download providers and initialize backend
+- Validate syntax and configuration consistency before deployment
 
-This aligns well with GitOps/IaC best practices: reviewed, repeatable, auditable changes.
+### 2. Apply stage
+
+Runs:
+
+- `terraform init`
+- `terraform apply -auto-approve`
+
+Purpose:
+
+- Provision or update infrastructure in OpenStack automatically from the default branch
+
+### Security in CI/CD
+
+- No credentials are stored in code
+- OpenStack auth values are passed via GitLab CI variables
+- Backend credentials are also injected via CI variables
+- This keeps secrets out of version control
+
+### Practical note
+
+If you also want Ansible execution in the same pipeline, you can add another stage after `apply` to:
+
+- install Ansible
+- consume the generated inventory
+- run `ansible-playbook site.yml`
+
+Your task only explicitly required Terraform execution in CI, so the provided pipeline focuses on Terraform.
 
 ---
 
 ## Terraform state management approach
 
-This solution uses a **remote backend** in S3:
+The solution uses a **remote HTTP backend**:
 
-- State is not stored locally in CI runners
-- All pipeline runs use the same centralized state location
-- Teams can collaborate safely with shared infrastructure state
+```hcl
+terraform {
+  backend "http" {}
+}
+```
 
-### Benefits
+### Why remote state
 
-- Centralized source of truth
-- Better collaboration
-- Durable storage
-- Easier automation in CI/CD
+Remote state is preferred over local state because it:
 
-### Important note
+- centralizes Terraform state
+- avoids state loss in ephemeral CI runners
+- improves team collaboration
+- allows state locking to reduce concurrent modification issues
 
-For production AWS backends, add state locking. Traditionally this is done with DynamoDB locking, depending on your Terraform/OpenTofu version and backend pattern. If using S3 backend with locking support in your environment, enable it. The key point is:
+### Backend configuration
 
-- remote state in S3
-- locking enabled where supported
-- backend config injected via CI variables, not committed to repo
+The actual backend endpoints are passed at runtime:
 
-### Security
+- `address`
+- `lock_address`
+- `unlock_address`
+- `username`
+- `password`
 
-- No credentials are hardcoded
-- Sensitive values stay in GitLab CI/CD variables or secret manager
-- Backend configuration is provided at runtime
+This means:
 
----
+- backend details are not hardcoded
+- credentials remain outside the repository
+- the same code can be reused across environments
 
-# 6. Notes and practical improvements
+### State locking
 
-A few practical considerations:
+The CI example includes:
 
-1. **Private instances need connectivity for package install**
-   - In this example, web and NFS instances are in a private subnet.
-   - They will need NAT, SSM, internal package mirrors, or another egress path to install packages.
-   - If you want fully working package installation from the internet, add a NAT gateway and private route table.
+- `lock_method=POST`
+- `unlock_method=DELETE`
 
-2. **Ansible execution**
-   - Terraform provisions infrastructure only.
-   - Ansible should run after Terraform, typically from:
-     - a GitLab job
-     - a bastion
-     - AWX/Ansible Automation Platform
-   - You can derive inventory from Terraform outputs.
-
-3. **Provisioners**
-   - I did not use Terraform provisioners for configuration management.
-   - That is intentional and follows Terraform best practice: use Ansible for post-provision host setup.
-
-4. **Load balancer choice**
-   - Your requirement says “one load balancer.”
-   - Here it is an EC2 instance running nginx as a round-robin reverse proxy.
-   - If you wanted a managed load balancer instead, AWS ALB could be used, but that would change the design semantics.
+This helps prevent simultaneous pipeline jobs from corrupting state.
 
 ---
 
-If you want, I can also provide this as a **fully organized repo tree with all files inline**, including:
+# Notes and recommendations
 
-- dynamic Ansible inventory generated from Terraform outputs
-- NAT gateway support
-- an Ansible stage added to `.gitlab-ci.yml` after `terraform apply`
+## 1. Security group default rules
+
+Because OpenStack may auto-create default egress rules, the configuration sets:
+
+```hcl
+delete_default_rules = true
+```
+
+Then explicit egress rules are created so Terraform fully manages the security groups.
+
+## 2. NFS exports hardening
+
+For stronger security, instead of:
+
+```text
+/srv/nfs/shared *(rw,sync,no_subtree_check,no_root_squash)
+```
+
+use:
+
+- the internal subnet CIDR, or
+- the exact private IPs of web servers
+
+Example:
+
+```text
+/srv/nfs/shared 10.10.0.0/24(rw,sync,no_subtree_check)
+```
+
+## 3. Access model
+
+This example assigns floating IPs to:
+
+- load balancer
+- NFS server
+- web servers
+
+That simplifies Ansible connectivity. In a stricter production setup, you may instead:
+
+- expose only the load balancer publicly
+- use a bastion host for Ansible access to internal nodes
+
+## 4. Applying Ansible
+
+Terraform renders the inventory file, but does not directly execute Ansible. That separation is often preferable:
+
+- Terraform handles infrastructure
+- Ansible handles in-guest configuration
+
+If you want, I can also provide:
+
+- a **single repo tree with all files filled in**
+- a **GitLab pipeline that runs Ansible after Terraform**
+- a **more production-grade version** using:
+  - private-only web/NFS nodes
+  - bastion host
+  - hardened NFS exports
+  - separate Terraform modules
 
 ```
 

@@ -1,4 +1,6 @@
-# Reflections 
+# Reflections
+
+Started by setting up files in the generated structure. Also add GitLab CI/CD protected/masked variables before executing anything.
 
 ## Issues
 

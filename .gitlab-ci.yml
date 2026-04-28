@@ -4,11 +4,10 @@ image:
 
 stages:
   - validate
-  - plan
   - apply
 
 variables:
-  TF_ROOT: 'infra'
+  TF_ROOT: 'terraform'
   TF_IN_AUTOMATION: 'true'
   TF_INPUT: 'false'
 
@@ -19,42 +18,54 @@ validate:
   stage: validate
   script:
     - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform fmt -check
+      -backend-config="address=${TF_HTTP_ADDRESS}"
+      -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_HTTP_USERNAME}"
+      -backend-config="password=${TF_HTTP_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
     - terraform validate
   rules:
-    - if: '$CI_COMMIT_BRANCH'
-
-plan:
-  stage: plan
-  script:
-    - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform plan -out=tfplan
-  artifacts:
-    paths:
-      - infra/tfplan
-    expire_in: 1 hour
-  rules:
-    - if: '$CI_COMMIT_BRANCH'
+    - if: $CI_COMMIT_BRANCH
 
 apply:
   stage: apply
   script:
     - terraform init
-      -backend-config="bucket=${TF_STATE_BUCKET}"
-      -backend-config="key=${TF_STATE_KEY}"
-      -backend-config="region=${TF_STATE_REGION}"
-      -backend-config="encrypt=true"
-    - terraform apply -auto-approve tfplan
-  dependencies:
-    - plan
-  when: manual
+      -backend-config="address=${TF_HTTP_ADDRESS}"
+      -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
+      -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
+      -backend-config="username=${TF_HTTP_USERNAME}"
+      -backend-config="password=${TF_HTTP_PASSWORD}"
+      -backend-config="lock_method=POST"
+      -backend-config="unlock_method=DELETE"
+      -backend-config="retry_wait_min=5"
+    - terraform apply -auto-approve
+      -var="auth_url=${OS_AUTH_URL}"
+      -var="region=${OS_REGION}"
+      -var="tenant_name=${OS_TENANT_NAME}"
+      -var="user_name=${OS_USERNAME}"
+      -var="password=${OS_PASSWORD}"
+      -var="domain_name=${OS_DOMAIN_NAME}"
+      -var="external_network_name=${EXTERNAL_NETWORK_NAME}"
+      -var="internal_network_name=${INTERNAL_NETWORK_NAME}"
+      -var="internal_subnet_cidr=${INTERNAL_SUBNET_CIDR}"
+      -var="image_name=${IMAGE_NAME}"
+      -var="flavor_web=${FLAVOR_WEB}"
+      -var="flavor_lb=${FLAVOR_LB}"
+      -var="flavor_nfs=${FLAVOR_NFS}"
+      -var="keypair_name=${KEYPAIR_NAME}"
+      -var="ssh_allowed_cidr=${SSH_ALLOWED_CIDR}"
+      -var="external_http_cidr=${EXTERNAL_HTTP_CIDR}"
+      -var="web_instance_count=${WEB_INSTANCE_COUNT}"
+      -var="volume_size=${VOLUME_SIZE}"
+      -var="instance_name_prefix=${INSTANCE_NAME_PREFIX}"
+      -var="ansible_user=${ANSIBLE_USER}"
+      -var="private_key_path=${PRIVATE_KEY_PATH}"
+      -var="nfs_export_path=${NFS_EXPORT_PATH}"
+      -var="nfs_mount_device=${NFS_MOUNT_DEVICE}"
+      -var="web_mount_path=${WEB_MOUNT_PATH}"
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

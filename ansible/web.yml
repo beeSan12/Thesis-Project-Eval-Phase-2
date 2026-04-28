@@ -1,0 +1,32 @@
+---
+- name: Configure web servers
+  hosts: web
+  become: true
+  tasks:
+    - name: Install nginx and NFS client
+      apt:
+        name:
+          - nginx
+          - nfs-common
+        state: present
+        update_cache: true
+
+    - name: Ensure web mount path exists
+      file:
+        path: '{{ web_mount_path }}'
+        state: directory
+        mode: '0755'
+
+    - name: Mount NFS shared directory
+      mount:
+        path: '{{ web_mount_path }}'
+        src: '{{ nfs_server_ip }}:{{ nfs_export_path }}'
+        fstype: nfs
+        opts: defaults
+        state: mounted
+
+    - name: Ensure nginx is enabled and started
+      service:
+        name: nginx
+        state: started
+        enabled: true
