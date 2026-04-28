@@ -254,10 +254,163 @@ Releasing state lock. This may take a few moments...
 
 I was still getting this error. I was using the wrong one. Apperantly the school had removed the public network, so "campus" was the only one to choose now. I updated my variables and ran the commands again.
 
+**5:**
+
 ```bash
+│ Error: Error creating openstack_networking_port_v2: Bad request with: [POST https://cumulus.lnu.se:9696/v2.0/ports], error message: {"NeutronError": {"type": "InvalidIpForSubnet", "message": "IP address 192.168.199.10 is not a valid IP for the specified subnet.", "detail": ""}}
+│ 
+│   with openstack_networking_port_v2.port_1,
+│   on main.tf line 19, in resource "openstack_networking_port_v2" "port_1":
+│   19: resource "openstack_networking_port_v2" "port_1" {
+│ 
+╵
+╷
+│ Error: Error associating openstack_networking_floatingip_associate_v2 floating_ip 80b989df-64da-443f-9fc3-a2e62e0bde1d with port 37d4c58c-bc77-4879-848e-09862f12d2b7: Bad request with: [PUT https://cumulus.lnu.se:9696/v2.0/floatingips/80b989df-64da-443f-9fc3-a2e62e0bde1d], error message: {"NeutronError": {"type": "BadRequest", "message": "Bad floatingip request: Cannot add floating IP to port 37d4c58c-bc77-4879-848e-09862f12d2b7 that has no fixed IPv4 addresses.", "detail": ""}}
+│ 
+│   with openstack_networking_floatingip_associate_v2.lb_assoc,
+│   on main.tf line 229, in resource "openstack_networking_floatingip_associate_v2" "lb_assoc":
+│  229: resource "openstack_networking_floatingip_associate_v2" "lb_assoc" {
+│ 
+╵
+╷
+│ Error: Error associating openstack_networking_floatingip_associate_v2 floating_ip 60dc9ccf-2fdc-4936-bebf-61a1f696b54e with port 18d85413-6acb-45c7-a1ae-a852bdf67cef: Bad request with: [PUT https://cumulus.lnu.se:9696/v2.0/floatingips/60dc9ccf-2fdc-4936-bebf-61a1f696b54e], error message: {"NeutronError": {"type": "BadRequest", "message": "Bad floatingip request: Cannot add floating IP to port 18d85413-6acb-45c7-a1ae-a852bdf67cef that has no fixed IPv4 addresses.", "detail": ""}}
+│ 
+│   with openstack_networking_floatingip_associate_v2.nfs_assoc,
+│   on main.tf line 239, in resource "openstack_networking_floatingip_associate_v2" "nfs_assoc":
+│  239: resource "openstack_networking_floatingip_associate_v2" "nfs_assoc" {
+│ 
+╵
+╷
+│ Error: Error associating openstack_networking_floatingip_associate_v2 floating_ip f9ec43c3-58f7-450e-9d36-bc9390a0bece with port 579fbf5b-012d-4489-95e7-8be7a25d50af: Bad request with: [PUT https://cumulus.lnu.se:9696/v2.0/floatingips/f9ec43c3-58f7-450e-9d36-bc9390a0bece], error message: {"NeutronError": {"type": "BadRequest", "message": "Bad floatingip request: Cannot add floating IP to port 579fbf5b-012d-4489-95e7-8be7a25d50af that has no fixed IPv4 addresses.", "detail": ""}}
+│ 
+│   with openstack_networking_floatingip_associate_v2.web_assoc[0],
+│   on main.tf line 250, in resource "openstack_networking_floatingip_associate_v2" "web_assoc":
+│  250: resource "openstack_networking_floatingip_associate_v2" "web_assoc" {
+│ 
+╵
+╷
+│ Error: Error associating openstack_networking_floatingip_associate_v2 floating_ip caf754e1-9fa8-460d-a557-455a5cf95105 with port bfb939ed-328d-4722-8729-023498fae3c9: Bad request with: [PUT https://cumulus.lnu.se:9696/v2.0/floatingips/caf754e1-9fa8-460d-a557-455a5cf95105], error message: {"NeutronError": {"type": "BadRequest", "message": "Bad floatingip request: Cannot add floating IP to port bfb939ed-328d-4722-8729-023498fae3c9 that has no fixed IPv4 addresses.", "detail": ""}}
+│ 
+│   with openstack_networking_floatingip_associate_v2.web_assoc[1],
+│   on main.tf line 250, in resource "openstack_networking_floatingip_associate_v2" "web_assoc":
+│  250: resource "openstack_networking_floatingip_associate_v2" "web_assoc" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port 579fbf5b-012d-4489-95e7-8be7a25d50af requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.web[0],
+│   on main.tf line 260, in resource "openstack_compute_instance_v2" "web":
+│  260: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port bfb939ed-328d-4722-8729-023498fae3c9 requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.web[1],
+│   on main.tf line 260, in resource "openstack_compute_instance_v2" "web":
+│  260: resource "openstack_compute_instance_v2" "web" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port 37d4c58c-bc77-4879-848e-09862f12d2b7 requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.lb,
+│   on main.tf line 274, in resource "openstack_compute_instance_v2" "lb":
+│  274: resource "openstack_compute_instance_v2" "lb" {
+│ 
+╵
+╷
+│ Error: Error creating OpenStack server: Bad request with: [POST https://cumulus.lnu.se:8774/v2.1/servers], error message: {"badRequest": {"code": 400, "message": "Port 18d85413-6acb-45c7-a1ae-a852bdf67cef requires a FixedIP in order to be used."}}
+│ 
+│   with openstack_compute_instance_v2.nfs,
+│   on main.tf line 287, in resource "openstack_compute_instance_v2" "nfs":
+│  287: resource "openstack_compute_instance_v2" "nfs" {
+│ 
+╵
+╷
+│ Error: Error creating openstack_blockstorage_volume_v3: Expected HTTP response code [202] when accessing [POST https://cumulus.lnu.se:8776/v3/ff0c1b26e57049959efbb07c87b7711d/volumes], but got 413 instead
+│ {"overLimit": {"code": 413, "message": "VolumeLimitExceeded: Maximum number of volumes allowed (0) exceeded for quota 'volumes'.", "retryAfter": "0"}}
+│ 
+│   with openstack_blockstorage_volume_v3.nfs_data,
+│   on main.tf line 304, in resource "openstack_blockstorage_volume_v3" "nfs_data":
+│  304: resource "openstack_blockstorage_volume_v3" "nfs_data" {
+│ 
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 322, in resource "local_file" "ansible_inventory":
+│  322:     web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 322, in resource "local_file" "ansible_inventory":
+│  322:     web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 324, in resource "local_file" "ansible_inventory":
+│  324:     lb_private_ip      = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 326, in resource "local_file" "ansible_inventory":
+│  326:     nfs_private_ip     = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 14, in output "web_private_ips":
+│   14:   value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 14, in output "web_private_ips":
+│   14:   value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 18, in output "lb_private_ip":
+│   18:   value = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 22, in output "nfs_private_ip":
+│   22:   value = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
 ```
 
-**5:**
+The hardcoded ip address was giving issues since it wasn't the same as the internal subnet cidr. So I removed it. Also the web ports were only reffering to the network and not the subnet. So I needed to change this by adding fixed ip with a refferal to the subnet. The same thing for the lb port and the nfs port. GPT suggested that i removed the port and instance that I added since it seems that they are not needed. After making these changes I ran the commands again
 
 ```bash
 ```
