@@ -1043,6 +1043,19 @@ And checked if the new mount was correct:
 ansible web -i inventory.ini -m shell -a "mount | grep nfs"
 ```
 
+It gave:
+
+```bash
+ansible web -i inventory.ini -m shell -a "mount | grep nfs"
+[WARNING]: Host 'web1' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web1 | CHANGED | rc=0 >>
+10.10.0.215:/srv/nfs/shared on /var/www/html type nfs4 (rw,relatime,vers=4.2,rsize=131072,wsize=131072,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.10.0.152,local_lock=none,addr=10.10.0.215)
+[WARNING]: Host 'web2' is using the discovered Python interpreter at '/usr/bin/python3.12', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.19/reference_appendices/interpreter_discovery.html for more information.
+web2 | CHANGED | rc=0 >>
+10.10.0.215:/srv/nfs/shared on /var/www/html type nfs4 (rw,relatime,vers=4.2,rsize=131072,wsize=131072,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=10.10.0.31,local_lock=none,addr=10.10.0.215)
+```
+
+NFS was now mounted correctly. I tried the browser again. It worked!
 **10:**
 
 ```bash
