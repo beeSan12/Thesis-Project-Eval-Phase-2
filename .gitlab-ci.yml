@@ -1,0 +1,60 @@
+image:
+  name: hashicorp/terraform:1.6.6
+  entrypoint: ['']
+
+stages:
+  - validate
+  - plan
+  - apply
+
+variables:
+  TF_ROOT: 'infra'
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+
+before_script:
+  - cd "$TF_ROOT"
+
+validate:
+  stage: validate
+  script:
+    - terraform init
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="encrypt=true"
+    - terraform fmt -check
+    - terraform validate
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+plan:
+  stage: plan
+  script:
+    - terraform init
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="encrypt=true"
+    - terraform plan -out=tfplan
+  artifacts:
+    paths:
+      - infra/tfplan
+    expire_in: 1 hour
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+apply:
+  stage: apply
+  script:
+    - terraform init
+      -backend-config="bucket=${TF_STATE_BUCKET}"
+      -backend-config="key=${TF_STATE_KEY}"
+      -backend-config="region=${TF_STATE_REGION}"
+      -backend-config="encrypt=true"
+    - terraform apply -auto-approve tfplan
+  dependencies:
+    - plan
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
