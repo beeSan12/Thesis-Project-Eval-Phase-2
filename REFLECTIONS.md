@@ -421,17 +421,203 @@ The hardcoded ip address was giving issues since it wasn't the same as the inter
 **6:**
 
 ```bash
+│ Error: Invalid index
+│ 
+│   on main.tf line 313, in resource "local_file" "ansible_inventory":
+│  313:     web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 313, in resource "local_file" "ansible_inventory":
+│  313:     web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 315, in resource "local_file" "ansible_inventory":
+│  315:     lb_private_ip      = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 317, in resource "local_file" "ansible_inventory":
+│  317:     nfs_private_ip     = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 14, in output "web_private_ips":
+│   14:   value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 14, in output "web_private_ips":
+│   14:   value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 18, in output "lb_private_ip":
+│   18:   value = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 22, in output "nfs_private_ip":
+│   22:   value = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
 ```
 
+Even though I added the subnet as the fixed IP in the ports I kept on getting the same error. After checking with GPT I got the suggestion to add a router for the floating IPs like this:
+
 ```bash
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "${var.instance_name_prefix}-router"
+  external_network_id = data.openstack_networking_network_v2.external.id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
 ```
+
+Also I needed to run terraform destroy since the fixed IPs were not working yet. When I did so I got this error:
 
 **7:**
 
 ```bash
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 324, in resource "local_file" "ansible_inventory":
+│  324:       for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+│     ├────────────────
+│     │ port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 324, in resource "local_file" "ansible_inventory":
+│  324:       for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+│     ├────────────────
+│     │ port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 327, in resource "local_file" "ansible_inventory":
+│  327:     lb_private_ip      = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on main.tf line 329, in resource "local_file" "ansible_inventory":
+│  329:     nfs_private_ip     = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 15, in output "web_private_ips":
+│   15:     for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+│     ├────────────────
+│     │ port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 15, in output "web_private_ips":
+│   15:     for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+│     ├────────────────
+│     │ port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 20, in output "lb_private_ip":
+│   20:   value = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.lb_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
+╵
+╷
+│ Error: Invalid index
+│ 
+│   on outputs.tf line 24, in output "nfs_private_ip":
+│   24:   value = openstack_networking_port_v2.nfs_port.all_fixed_ips[0]
+│     ├────────────────
+│     │ openstack_networking_port_v2.nfs_port.all_fixed_ips is empty list of string
+│ 
+│ The given key does not identify an element in this collection value: the collection has no elements.
 ```
 
+I needed to comment out the whole local file part in main and outputs.tf and then run _terraform destroy_ again.
+
 ```bash
+Destroy complete! Resources: 28 destroyed.
+```
+
+After destroy worked I added back what i commented out and ran init, validate, plan and apply again.
+
+```bash
+Apply complete! Resources: 39 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+lb_private_ip = "10.10.0.122"
+lb_public_ip = "172.27.61.214"
+nfs_private_ip = "10.10.0.215"
+nfs_public_ip = "172.27.60.221"
+web_private_ips = [
+  "10.10.0.152",
+  "10.10.0.31",
+]
+web_public_ips = [
+  "172.27.63.48",
+  "172.27.61.202",
+]
 ```
 
 **8:**

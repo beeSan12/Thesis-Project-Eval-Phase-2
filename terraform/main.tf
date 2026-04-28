@@ -16,6 +16,16 @@ resource "openstack_networking_subnet_v2" "subnet_1" {
   ip_version = 4
 }
 
+resource "openstack_networking_router_v2" "router_1" {
+  name                = "${var.instance_name_prefix}-router"
+  external_network_id = data.openstack_networking_network_v2.external.id
+}
+
+resource "openstack_networking_router_interface_v2" "router_interface_1" {
+  router_id = openstack_networking_router_v2.router_1.id
+  subnet_id = openstack_networking_subnet_v2.subnet_1.id
+}
+
 # -------------------------
 # Security Groups
 # -------------------------
@@ -292,15 +302,15 @@ resource "openstack_compute_instance_v2" "nfs" {
 # Block Storage Volume for NFS
 # -------------------------
 
-resource "openstack_blockstorage_volume_v3" "nfs_data" {
-  name = "${var.instance_name_prefix}-nfs-data"
-  size = var.volume_size
-}
+#resource "openstack_blockstorage_volume_v3" "nfs_data" {
+#  name = "${var.instance_name_prefix}-nfs-data"
+#  size = var.volume_size
+#}
 
-resource "openstack_compute_volume_attach_v2" "nfs_attach" {
-  instance_id = openstack_compute_instance_v2.nfs.id
-  volume_id   = openstack_blockstorage_volume_v3.nfs_data.id
-}
+#resource "openstack_compute_volume_attach_v2" "nfs_attach" {
+#  instance_id = openstack_compute_instance_v2.nfs.id
+#  volume_id   = openstack_blockstorage_volume_v3.nfs_data.id
+#}
 
 # -------------------------
 # Render Ansible Inventory
@@ -310,7 +320,9 @@ resource "local_file" "ansible_inventory" {
   filename = "${path.module}/../ansible/inventory.ini"
   content = templatefile("${path.module}/ansible_inventory.tpl", {
     web_hosts          = openstack_networking_floatingip_v2.web_fips[*].address
-    web_private_ips    = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+    web_private_ips = [
+      for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+    ]
     lb_host            = openstack_networking_floatingip_v2.lb_fip.address
     lb_private_ip      = openstack_networking_port_v2.lb_port.all_fixed_ips[0]
     nfs_host           = openstack_networking_floatingip_v2.nfs_fip.address

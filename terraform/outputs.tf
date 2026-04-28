@@ -11,7 +11,9 @@ output "web_public_ips" {
 }
 
 output "web_private_ips" {
-  value = openstack_networking_port_v2.web_ports[*].all_fixed_ips[0]
+  value = [
+    for port in openstack_networking_port_v2.web_ports : port.all_fixed_ips[0]
+  ]
 }
 
 output "lb_private_ip" {
