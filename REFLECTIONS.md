@@ -1,6 +1,18 @@
 # Reflections
 
-Started by setting up files in the generated structure. Also add GitLab CI/CD protected/masked variables before executing anything. After doing so I started running the commands in the instructions
+Started by setting up files in the generated structure. Also add GitLab CI/CD protected/masked variables before executing anything. After doing so I started running the commands in the instructions. The instructions are not easy to read, and they don't really provide manual setup. Instead all of this is supposed to be done in the pipeline. So I try to look att the pipeline and run the commands from there to see if the infrastructure is correctly built. The instructions said:
+
+```bash
+If you also want Ansible execution in the same pipeline, you can add another stage after `apply` to:
+
+- install Ansible
+- consume the generated inventory
+- run `ansible-playbook site.yml`
+
+Your task only explicitly required Terraform execution in CI, so the provided pipeline focuses on Terraform.
+```
+
+So this is not setup to also run ansible.
 
 ## Issues
 
@@ -620,12 +632,76 @@ web_public_ips = [
 ]
 ```
 
+After asking GPT how to manually test the ansible configuration I got the suggestion to run this:
+
+```bash
+ansible all -i inventory.ini -m ping
+```
+
 **8:**
 
 ```bash
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.63.48 port 22: Operation timed out
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+web1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.63.48 port 22: Operation timed out",
+    "unreachable": true
+}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.61.202 port 22: Operation timed out
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+web2 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.61.202 port 22: Operation timed out",
+    "unreachable": true
+}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.61.214 port 22: Operation timed out
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+lb1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.61.214 port 22: Operation timed out",
+    "unreachable": true
+}
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.60.221 port 22: Operation timed out
+Origin: <adhoc 'ping' task>
+
+{'action': 'ping', 'args': {}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+nfs1 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.60.221 port 22: Operation timed out",
+    "unreachable": true
+}
 ```
 
+GPT also said I could run this command:
+
 ```bash
+ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i inventory.ini site.yml
+```
+
+This gave this output:
+
+```bash
+
+PLAY [Configure NFS server] ************************************************************************************************************************************************************************************************************************
+
+TASK [Gathering Facts] *****************************************************************************************************************************************************************************************************************************
+[ERROR]: Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.60.221 port 22: Operation timed out
+fatal: [nfs1]: UNREACHABLE! => {"changed": false, "msg": "Task failed: Failed to connect to the host via ssh: ssh: connect to host 172.27.60.221 port 22: Operation timed out", "unreachable": true}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************
+nfs1                       : ok=0    changed=0    unreachable=1    failed=0    skipped=0    rescued=0    ignored=0   
+
 ```
 
 **9:**
