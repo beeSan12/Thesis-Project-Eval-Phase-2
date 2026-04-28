@@ -1,5 +1,5 @@
 domain_name           = "Default"
-external_network_name = "public"
+external_network_name = "campus"
 internal_network_name = "private-net-example-4-openai-rag"
 subnet_name           = "experiment-4-openai-rag-subnet"
 port_name             = "experiment-4-openai-rag-port"

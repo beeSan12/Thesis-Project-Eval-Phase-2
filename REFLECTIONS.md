@@ -239,11 +239,20 @@ beasanssi@MacBook-Air-som-tillhor-Bea terraform % terraform validate
 
 The resources was still using data. So I updated them to not use data. I ran init and validate again and it worked. Next step was to run _terraform apply -auto-approve_.
 
-
 **4:**
 
 ```bash
+│ Error: Your query returned no results. Please change your search criteria and try again.
+│ 
+│   with data.openstack_networking_network_v2.external,
+│   on main.tf line 3, in data "openstack_networking_network_v2" "external":
+│    3: data "openstack_networking_network_v2" "external" {
+│ 
+╵
+Releasing state lock. This may take a few moments...
 ```
+
+I was still getting this error. I was using the wrong one. Apperantly the school had removed the public network, so "campus" was the only one to choose now. I updated my variables and ran the commands again.
 
 ```bash
 ```
