@@ -1118,5 +1118,83 @@ ERROR: Job failed: exit code 1
 
 The variable __TF_HTTP_ADDRESS__ was not being correctly read even though I added it to the gitlab variables as instructed. This was because my branch was not protected, but the variables were, according to GPT. So I updated the rules of the branch and added a debug in the CI/CD to see if it was working before init.
 
+**12:**
+
 ```bash
+Running with gitlab-runner 18.8.0 (9ffb4aa0)
+  on glr1-shared 6My_Never, system ID: s_bf30e2dd4e22
+Resolving secrets
+Preparing the "docker" executor 00:01
+Using Docker executor with image hashicorp/terraform:1.6.6 ...
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+Preparing environment 00:01
+Using effective pull policy of [if-not-present] for container sha256:b0b181822a2da0d7e0c986067cb6f140a6638bfa6593ecf71854b0378318883c
+Running on runner-6mynever-project-59540-concurrent-0 via glr1-shared...
+Getting source from Git repository 00:03
+Gitaly correlation ID: 01KQCANDNHFGDW8139AMN2EPYD
+Fetching changes with git depth set to 20...
+Initialized empty Git repository in /builds/bs222eh/thesis-project-eval-phase-2/.git/
+Created fresh repository.
+Checking out 9e6935f7 as detached HEAD (ref is experiment-4-gpt-rag)...
+Skipping Git submodules setup
+Executing "step_script" stage of the job script 00:11
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+$ cd "$TF_ROOT"
+$ test -n "$TF_HTTP_ADDRESS" || (echo "TF_HTTP_ADDRESS is empty" && exit 1)
+$ echo "TF_HTTP_ADDRESS starts with: $(echo "$TF_HTTP_ADDRESS" | cut -c1-8)"
+TF_HTTP_ADDRESS starts with: https://
+$ echo "TF_HTTP_ADDRESS length: ${#TF_HTTP_ADDRESS}"
+TF_HTTP_ADDRESS length: 66
+$ test -n "$TF_HTTP_LOCK_ADDRESS" || (echo "TF_HTTP_LOCK_ADDRESS is empty" && exit 1)
+$ test -n "$TF_HTTP_UNLOCK_ADDRESS" || (echo "TF_HTTP_UNLOCK_ADDRESS is empty" && exit 1)
+$ terraform init -reconfigure # collapsed multi-line command
+Initializing the backend...
+Successfully configured the backend "http"! Terraform will automatically
+use this backend unless the backend configuration changes.
+Initializing provider plugins...
+- Reusing previous version of hashicorp/local from the dependency lock file
+- Reusing previous version of terraform-provider-openstack/openstack from the dependency lock file
+- Installing hashicorp/local v2.8.0...
+- Installed hashicorp/local v2.8.0 (signed by HashiCorp)
+- Installing terraform-provider-openstack/openstack v1.54.1...
+- Installed terraform-provider-openstack/openstack v1.54.1 (self-signed, key ID 4F80527A391BEFD2)
+Partner and community providers are signed by their developers.
+If you'd like to know more about provider signing, you can read about it here:
+https://www.terraform.io/docs/cli/plugins/signing.html
+Terraform has made some changes to the provider dependency selections recorded
+in the .terraform.lock.hcl file. Review those changes and commit them to your
+version control system if they represent changes you intended to make.
+Terraform has been successfully initialized!
+/bin/sh: eval: line 193: -backend-config=address=[MASKED]: not found
+Cleaning up project directory and file based variables 00:01
+ERROR: Job failed: exit code 127
+```
+
+The variables were now working, but the syntax in the CI/CD file was not correct. So I ran the terraform init command in one row instead of divided as it was in the instructions. I pushed the changed to see if this solved the problem.
+
+```bash
+
+```
+
+**13:**
+
+```bash
+
+```
+
+```bash
+
+```
+
+**14:**
+
+```bash
+
+```
+
+```bash
+
 ```

@@ -27,16 +27,7 @@ validate:
       test -n "$TF_HTTP_LOCK_ADDRESS" || (echo "TF_HTTP_LOCK_ADDRESS is empty" && exit 1)
     - |
       test -n "$TF_HTTP_UNLOCK_ADDRESS" || (echo "TF_HTTP_UNLOCK_ADDRESS is empty" && exit 1)
-    - |
-      terraform init -reconfigure
-      -backend-config="address=${TF_HTTP_ADDRESS}"
-      -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
-      -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
-      -backend-config="username=${TF_HTTP_USERNAME}"
-      -backend-config="password=${TF_HTTP_PASSWORD}"
-      -backend-config="lock_method=POST"
-      -backend-config="unlock_method=DELETE"
-      -backend-config="retry_wait_min=5"
+    - terraform init -reconfigure -backend-config="address=${TF_HTTP_ADDRESS}" -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}" -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}" -backend-config="username=${TF_HTTP_USERNAME}" -backend-config="password=${TF_HTTP_PASSWORD}" -backend-config="lock_method=POST" -backend-config="unlock_method=DELETE" -backend-config="retry_wait_min=5"
     - terraform validate
   rules:
     - if: $CI_COMMIT_BRANCH
