@@ -424,11 +424,6 @@ I was still getting this error. I was using the wrong one. Apperantly the school
 
 The hardcoded ip address was giving issues since it wasn't the same as the internal subnet cidr. So I removed it. Also the web ports were only reffering to the network and not the subnet. So I needed to change this by adding fixed ip with a refferal to the subnet. The same thing for the lb port and the nfs port. GPT suggested that i removed the port and instance that I added since it seems that they are not needed. After making these changes I ran the commands again
 
-```bash
-```
-
-```bash
-```
 
 **6:**
 
@@ -1176,25 +1171,57 @@ ERROR: Job failed: exit code 127
 The variables were now working, but the syntax in the CI/CD file was not correct. So I ran the terraform init command in one row instead of divided as it was in the instructions. I pushed the changed to see if this solved the problem.
 
 ```bash
-
+Running with gitlab-runner 18.8.0 (9ffb4aa0)
+  on glr3-shared VWMW_ysqt, system ID: s_bf30e2dd4e22
+Resolving secrets
+Preparing the "docker" executor 00:02
+Using Docker executor with image hashicorp/terraform:1.6.6 ...
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+Preparing environment 00:01
+Using effective pull policy of [if-not-present] for container sha256:6c93b5c79d9935d60f4c3f7c8fd308e3eee6c57a891f43e2fe58082092e31d3e
+Running on runner-vwmwysqt-project-59540-concurrent-0 via glr3-shared...
+Getting source from Git repository 00:09
+Gitaly correlation ID: 01KQCAZEQ286F1MGGH82FX6JA4
+Fetching changes with git depth set to 20...
+Initialized empty Git repository in /builds/bs222eh/thesis-project-eval-phase-2/.git/
+Created fresh repository.
+Checking out ea15ef0a as detached HEAD (ref is experiment-4-gpt-rag)...
+Skipping Git submodules setup
+Executing "step_script" stage of the job script 00:09
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+$ cd "$TF_ROOT"
+$ test -n "$TF_HTTP_ADDRESS" || (echo "TF_HTTP_ADDRESS is empty" && exit 1)
+$ echo "TF_HTTP_ADDRESS starts with: $(echo "$TF_HTTP_ADDRESS" | cut -c1-8)"
+TF_HTTP_ADDRESS starts with: https://
+$ echo "TF_HTTP_ADDRESS length: ${#TF_HTTP_ADDRESS}"
+TF_HTTP_ADDRESS length: 66
+$ test -n "$TF_HTTP_LOCK_ADDRESS" || (echo "TF_HTTP_LOCK_ADDRESS is empty" && exit 1)
+$ test -n "$TF_HTTP_UNLOCK_ADDRESS" || (echo "TF_HTTP_UNLOCK_ADDRESS is empty" && exit 1)
+$ terraform init -reconfigure -backend-config="address=${TF_HTTP_ADDRESS}" -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}" -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}" -backend-config="username=${TF_HTTP_USERNAME}" -backend-config="password=${TF_HTTP_PASSWORD}" -backend-config="lock_method=POST" -backend-config="unlock_method=DELETE" -backend-config="retry_wait_min=5"
+Initializing the backend...
+Successfully configured the backend "http"! Terraform will automatically
+use this backend unless the backend configuration changes.
+Initializing provider plugins...
+- Reusing previous version of terraform-provider-openstack/openstack from the dependency lock file
+- Reusing previous version of hashicorp/local from the dependency lock file
+- Installing terraform-provider-openstack/openstack v1.54.1...
+- Installed terraform-provider-openstack/openstack v1.54.1 (self-signed, key ID 4F80527A391BEFD2)
+- Installing hashicorp/local v2.8.0...
+- Installed hashicorp/local v2.8.0 (signed by HashiCorp)
+Partner and community providers are signed by their developers.
+If you'd like to know more about provider signing, you can read about it here:
+https://www.terraform.io/docs/cli/plugins/signing.html
+Terraform has made some changes to the provider dependency selections recorded
+in the .terraform.lock.hcl file. Review those changes and commit them to your
+version control system if they represent changes you intended to make.
+Terraform has been successfully initialized!
+$ terraform validate
+Success! The configuration is valid.
+Cleaning up project directory and file based variables 00:01
+Job succeeded
 ```
 
-**13:**
-
-```bash
-
-```
-
-```bash
-
-```
-
-**14:**
-
-```bash
-
-```
-
-```bash
-
-```
+The pipeline was working!
