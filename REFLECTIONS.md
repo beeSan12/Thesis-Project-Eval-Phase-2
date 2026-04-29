@@ -1083,7 +1083,40 @@ It was failing on _terraform init_. I changed the command to the same one I was 
 **11:**
 
 ```bash
+Running with gitlab-runner 18.8.0 (9ffb4aa0)
+  on glr1-shared 6My_Never, system ID: s_bf30e2dd4e22
+Resolving secrets
+Preparing the "docker" executor 00:02
+Using Docker executor with image hashicorp/terraform:1.6.6 ...
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+Preparing environment 00:01
+Using effective pull policy of [if-not-present] for container sha256:b0b181822a2da0d7e0c986067cb6f140a6638bfa6593ecf71854b0378318883c
+Running on runner-6mynever-project-59540-concurrent-0 via glr1-shared...
+Getting source from Git repository 00:02
+Gitaly correlation ID: 01KQC8W5ARAQ3B5ZN8HW52FJYE
+Fetching changes with git depth set to 20...
+Initialized empty Git repository in /builds/bs222eh/thesis-project-eval-phase-2/.git/
+Created fresh repository.
+Checking out 5e555081 as detached HEAD (ref is experiment-4-gpt-rag)...
+Skipping Git submodules setup
+Executing "step_script" stage of the job script 00:01
+Using effective pull policy of [if-not-present] for container hashicorp/terraform:1.6.6
+Using docker image sha256:b6292d46186976b6f8b9892caf966af22291844596053433789b1933533270c6 for hashicorp/terraform:1.6.6 with digest hashicorp/terraform@sha256:9a42ea97ea25b363f4c65be25b9ca52b1e511ea5bf7d56050a506ad2daa7af9d ...
+$ cd "$TF_ROOT"
+$ terraform init -reconfigure -backend-config="address=${TF_HTTP_ADDRESS}" -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}" -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}" -backend-config="username=${TF_HTTP_USERNAME}" -backend-config="password=${TF_HTTP_PASSWORD}" -backend-config="lock_method=POST" -backend-config="unlock_method=DELETE" -backend-config="retry_wait_min=5"
+Initializing the backend...
+╷
+│ Error: address must be HTTP or HTTPS
+│ 
+│ 
+╵
+Cleaning up project directory and file based variables 00:01
+ERROR: Job failed: exit code 1
 ```
+
+The variable __TF_HTTP_ADDRESS__ was not being correctly read even though I added it to the gitlab variables as instructed. This was because my branch was not protected, but the variables were, according to GPT. So I updated the rules of the branch and added a debug in the CI/CD to see if it was working before init.
 
 ```bash
 ```

@@ -17,7 +17,18 @@ before_script:
 validate:
   stage: validate
   script:
-    - terraform init -reconfigure
+    - |
+      test -n "$TF_HTTP_ADDRESS" || (echo "TF_HTTP_ADDRESS is empty" && exit 1)
+    - |
+      echo "TF_HTTP_ADDRESS starts with: $(echo "$TF_HTTP_ADDRESS" | cut -c1-8)"
+    - |
+      echo "TF_HTTP_ADDRESS length: ${#TF_HTTP_ADDRESS}"
+    - |
+      test -n "$TF_HTTP_LOCK_ADDRESS" || (echo "TF_HTTP_LOCK_ADDRESS is empty" && exit 1)
+    - |
+      test -n "$TF_HTTP_UNLOCK_ADDRESS" || (echo "TF_HTTP_UNLOCK_ADDRESS is empty" && exit 1)
+    - |
+      terraform init -reconfigure
       -backend-config="address=${TF_HTTP_ADDRESS}"
       -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
       -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
@@ -33,7 +44,7 @@ validate:
 apply:
   stage: apply
   script:
-    - terraform init
+    - terraform init -reconfigure
       -backend-config="address=${TF_HTTP_ADDRESS}"
       -backend-config="lock_address=${TF_HTTP_LOCK_ADDRESS}"
       -backend-config="unlock_address=${TF_HTTP_UNLOCK_ADDRESS}"
