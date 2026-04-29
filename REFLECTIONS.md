@@ -1056,10 +1056,29 @@ web2 | CHANGED | rc=0 >>
 ```
 
 NFS was now mounted correctly. I tried the browser again. It worked!
+
 **10:**
 
+When pushing my commits i realized that the pipeline was failing:
+
 ```bash
+Initializing the backend...
+╷
+│ Error: Backend configuration changed
+│ 
+│ A change in the backend configuration has been detected, which may require
+│ migrating existing state.
+│ 
+│ If you wish to attempt automatic migration of the state, use "terraform
+│ init -migrate-state".
+│ If you wish to store the current configuration with no changes to the
+│ state, use "terraform init -reconfigure".
+╵
+Cleaning up project directory and file based variables 00:00
+ERROR: Job failed: exit code 1
 ```
+
+It was failing on _terraform init_. I changed the command to the same one I was using in the terminal _terraform init -reconfigure_ and pushed the changes to see if it worked.
 
 **11:**
 
